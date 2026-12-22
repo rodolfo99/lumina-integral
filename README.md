@@ -47,6 +47,20 @@ En Windows, abre la carpeta del proyecto y ejecuta `iniciar.bat`. Si solo necesi
 
 Para entrar como lector, pulsa **Iniciar sesión**, escribe `rodolfo` en minúsculas y usa la clave inicial de `DEMO_PASSWORD`. En Ubuntu puedes consultarla en privado con `grep '^DEMO_PASSWORD=' .env` desde la carpeta de instalación. Copia solo lo que sigue al signo igual. Al entrar verás las recomendaciones en Consultas. Si cambiaste la contraseña en la aplicación, usa la nueva. Conserva tu archivo `.env` en privado.
 
+## Tu cuenta en Lúmina
+
+En [Consultas](http://localhost:8091/consultas/), abre el menú de la esquina superior derecha. Al entrar con `admin` se muestra **Administrador** y, en pantallas pequeñas, **Admin**. El menú identifica la cuenta con su nombre de usuario y ofrece acceso directo a **Administración** solo si cuenta con ese permiso. El catálogo público se mantiene independiente.
+
+Puedes entrar como administrador sin matrícula. Para utilizar reservas, historial y listas personales, registra tu propia matrícula en Préstamos y vincúlala a tu cuenta desde **Administración → Usuarios y permisos**.
+
+## Al detener el servidor
+
+El contenedor `servidor` aloja la web y la API. Desde la carpeta del proyecto utiliza `bash detener.sh` en Linux o `detener.bat` en Windows. Se conservan los datos. En Linux, el script comprueba si quedan servicios activos y, si dispone de `ss` y del puerto publicado, avisa cuando otro proceso sigue escuchando en él.
+
+Una pestaña ya abierta conserva la página en memoria. Las pestañas visibles de esta versión comprueban la disponibilidad del servidor cada diez segundos. Tras dos fallos consecutivos aparece **Sin conexión con Lúmina** y se bloquea el uso de la pantalla. Al recuperar la conexión, el aviso se cierra sin recargar ni enviar formularios pendientes. Si actualizaste desde una versión anterior, recarga una vez las pestañas abiertas con el servidor encendido.
+
+Si al recargar después de detener Docker todavía recibes una página, verifica la dirección y el puerto del navegador. En Ubuntu puedes consultar qué proceso escucha en el puerto predeterminado con `sudo ss -ltnp 'sport = :8091'`. Un servidor de desarrollo iniciado por separado con `npm start` se detiene con Ctrl+C en su propia terminal.
+
 ## Si el servidor no puede leer el JAR
 
 Si el primer ZIP del OPAC muestra `unhealthy` y el registro contiene `Unable to access jarfile /app/app.jar`, actualiza el proyecto con esta revisión. La imagen nueva asigna al grupo del servidor permiso de lectura sobre el ejecutable y comprueba el acceso durante la construcción, incluso cuando Linux crea el archivo local con permisos `0600`.

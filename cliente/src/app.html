@@ -95,21 +95,30 @@
       <button
         class="elegir"
         [disabled]="cambiando()"
-        title="Cuenta y módulos"
+        [title]="nombreCuenta() + ' · Cuenta y módulos'"
+        [class.es-admin]="admin()"
         (click)="perfil.set(!perfil())"
         [attr.aria-expanded]="perfil()"
+        [attr.aria-description]="nombreCuenta()"
         aria-label="Cuenta y módulos"
       >
-        <span class="avatar" aria-hidden="true" [attr.data-id]="lector()">{{ nombre()[0] }}</span
-        ><b>{{ nombre() }}</b
-        ><ico n="abrir" />
+        <span class="avatar" aria-hidden="true" [attr.data-id]="lector()">{{ nombreCuenta()[0] }}</span>
+        @if (admin()) { <span class="rol-corto">Admin</span> }
+        <b>{{ nombreCuenta() }}</b>
+        <ico n="abrir" />
       </button>
       @if (perfil()) {
         <div class="menu">
-          <small>Biblioteca</small>
+          @if (sesion(); as usuario) {
+            <div class="identidad">
+              <strong>{{ nombreCuenta() }}</strong>
+              <span>{{ '@' + usuario.username }}</span>
+            </div>
+            @if (admin()) { <a href="/administracion/">Administración</a> }
+          } @else { <small>Biblioteca</small> }
           <a href="/">Todos los módulos</a>
-          <a href="/opac/">OPAC · Búsqueda avanzada</a>
-          @if(sesion){<button (click)="salir()">Cerrar sesión</button>}
+          <a href="/opac/">Catálogo público</a>
+          @if(sesion()){<button (click)="salir()">Cerrar sesión</button>}
           @else{<a href="/?acceso=lector">Iniciar sesión</a>}
           <button class="ayuda" (click)="ayuda()"><ico n="info" /> Cómo se recomienda</button>
         </div>
@@ -182,7 +191,7 @@
   <ng-template #botones let-id let-modal="modal">
     <div class="acciones">
       <button class="primario" [disabled]="ocupado()" (click)="reservar(id)">
-        <ico n="leer" />{{ activo(id) ? "Ver préstamo" : reservada(id) ? "Cancelar reserva" : lector() ? "Reservar" : "Acceder para reservar" }}
+        <ico n="leer" />{{ activo(id) ? "Ver préstamo" : reservada(id) ? "Cancelar reserva" : lector() ? "Reservar" : sesion() ? "Cómo reservar" : "Acceder para reservar" }}
       </button>
       @if (!modal) {
         <button class="secundario" (click)="ver(id)"><ico n="info" />Más información</button>
@@ -243,7 +252,7 @@
       }
       <div class="estantes" [attr.aria-busy]="cambiando()">
         <p class="solo-voz" role="status">
-          {{ cambiando() ? "Cambiando de usuario" : "Recomendaciones de " + nombre() }}
+          {{ cambiando() ? "Cambiando de usuario" : "Recomendaciones de " + nombreCuenta() }}
         </p>
         @for (bloque of bloques(); track bloque.clave) {
           @if (bloque.fila; as f) {

@@ -36,15 +36,20 @@ import {
 } from "./tipos";
 
 type Tipo = Fila["icono"];
+type Usuario = { username: string; displayName: string; roles: string[] };
 
-async function api<T>(
+function api<T>(ruta: string, method = "GET", signal?: AbortSignal, datos?: object) {
+  return solicitar<T>("/lumina" + ruta, method, signal, datos);
+}
+
+async function solicitar<T>(
   ruta: string,
   method = "GET",
   signal?: AbortSignal,
   datos?: object,
 ): Promise<T> {
   const token=sessionStorage.getItem("bf-token");
-  const r = await fetch("/api/lumina" + ruta, {
+  const r = await fetch("/api" + ruta, {
     method,
     signal,
     cache: "no-store",
@@ -87,7 +92,9 @@ export class App implements OnDestroy {
   ];
   readonly destacados = computed(() => this.datos()?.libros.map(x=>x.id) ?? []);
   readonly zona=signal("America/Mexico_City");
-  readonly sesion=!!sessionStorage.getItem("bf-token");
+  // La cuenta del personal puede existir sin una matrícula de lector.
+  readonly sesion = signal<Usuario | null>(null);
+  readonly admin = computed(() => this.sesion()?.roles.includes("ADMIN") ?? false);
   readonly reservas=signal<{id:string,libro:number,titulo:string}[]>([]);
   reservada(id:number){return this.reservas().find(r=>r.libro===id);}
   async salir(){
@@ -135,6 +142,7 @@ export class App implements OnDestroy {
     () =>
       this.datos()?.lectores.find((l) => l.id === this.lector())?.nombre ?? "",
   );
+  readonly nombreCuenta = computed(() => this.sesion()?.displayName || this.nombre());
   readonly activos = computed(() => this.datos()?.activos ?? []);
   readonly enInicio = computed(
     () =>
@@ -334,8 +342,13 @@ export class App implements OnDestroy {
   async cargar() {
     const version = ++this.carga;
     try {
-      const [d,reloj]=await Promise.all([api<Inicio>("/yo/inicio"),fetch("/api/public/reloj",{cache:"no-store"}).then(r=>r.json())]);
+      const [d, reloj, usuario] = await Promise.all([
+        api<Inicio>("/yo/inicio"),
+        fetch("/api/public/reloj", {cache:"no-store"}).then(r => r.json()),
+        sessionStorage.getItem("bf-token") ? solicitar<Usuario>("/auth/me") : null,
+      ]);
       if(version!==this.carga) return;
+      this.sesion.set(usuario);
       this.zona.set(reloj.zona);
       this.lector.set(d.lectores[0].id);
       this.portada.set(d.libros[0]?.id??0);
@@ -933,7 +946,7 @@ export class App implements OnDestroy {
   }
   requiereLector(){
     if(this.lector()) return false;
-    if(!this.sesion) location.href="/?acceso=lector";
+    if(!this.sesion()) location.href="/?acceso=lector";
     else this.notificar("Tu cuenta necesita una matrícula vinculada en Administración.");
     return true;
   }
@@ -975,6 +988,10 @@ export class App implements OnDestroy {
         }
       },
     );
+  }
+  @HostListener("window:pageshow", ["$event"])
+  alVolver(evento: PageTransitionEvent) {
+    if (evento.persisted) location.reload();
   }
   @HostListener("document:click", ["$event"])
   fuera(e: Event) {

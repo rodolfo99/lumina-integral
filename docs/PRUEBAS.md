@@ -22,7 +22,7 @@ Las pruebas que importan, prestan o modifican fichas requieren una base **desech
 
 Se ejecutaron Java y PostgreSQL directamente. Quedan sin prueba de ejecución el despliegue en contenedores, Windows, la descarga y el cálculo con Ollama o GPU y el envío real de correo SMTP. La prueba de corrección usó muestras de intercambio. No se utilizó una base institucional real.
 
-## Verificar el OPAC
+## Verificar el OPAC y la cuenta en Consultas
 
 En la instalación de pruebas con demo y las variables `BF_URL`, `ADMIN_PASSWORD` y `DEMO_PASSWORD` de la prueba HTTP, ejecuta los siguientes comandos.
 
@@ -30,9 +30,12 @@ En la instalación de pruebas con demo y las variables `BF_URL`, `ADMIN_PASSWORD
 python -m pip install playwright
 python -m playwright install chromium
 LUMINA_PRUEBAS=1 python pruebas/opac.py
+LUMINA_PRUEBAS=1 python pruebas/consultas.py
 ```
 
 La prueba navega como visitante, lector y administrador. Verifica pantallas de 320, 390, 768 y 1366 píxeles, menús, filtros, ficha, cita y retorno a resultados. Revisa que las peticiones del catálogo usen solo la API pública sin enviar la sesión de gestión y que una cuenta de lector que intente abrir Análisis vuelva al OPAC. La prueba HTTP comprueba además que el servidor deniegue el acceso a las operaciones internas.
+
+La prueba de Consultas comprueba el nombre de la cuenta, el acceso a Administración según el rol, el cierre de sesión y los préstamos de Rodolfo. Simula una interrupción de la conexión en cuatro pantallas y comprueba que el aviso desaparezca al volver el servicio. En Consultas también verifica que pulsar Escape en el aviso conserve el texto de búsqueda.
 
 ## Verificar el acceso de red
 

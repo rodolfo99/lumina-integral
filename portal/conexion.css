@@ -1,0 +1,29 @@
+#lumina-conexion {
+  box-sizing: border-box;
+  width: min(420px, 90vw);
+  max-height: 90dvh;
+  margin: auto;
+  padding: clamp(22px, 6vw, 36px);
+  text-align: center;
+  font: 500 16px/1.5 Manrope, system-ui, sans-serif;
+  color: #f8f7ff;
+  background: #171a28;
+  border: 1px solid #38364c;
+  border-radius: 20px;
+}
+#lumina-conexion::backdrop { background: #0a0c16; }
+#lumina-conexion svg { color: #c7b4ff; }
+#lumina-conexion h2 { margin: 12px 0; font: 800 22px/1.25 Manrope, system-ui, sans-serif; color: inherit; }
+#lumina-conexion p { margin: 0 0 22px; color: #c8cbdc; font-size: 15px; }
+#lumina-conexion button {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: #c7b4ff;
+  color: #21153e;
+  border: none;
+  cursor: pointer;
+  font: 800 15px/1.4 Manrope, system-ui, sans-serif;
+}
+#lumina-conexion button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+#lumina-conexion button:disabled { opacity: .65; cursor: wait; }
