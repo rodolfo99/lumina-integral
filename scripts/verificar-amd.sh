@@ -26,7 +26,15 @@ comprobar_amd() {
     prueba=("${dc[@]}" exec -T servidor java -Xmx192m -jar /app/app.jar probar-ia)
   fi
   # La primera llamada evita confundir la carga inicial del modelo con la inferencia.
-  "${prueba[@]}" || return 1
+  if ! "${prueba[@]}"; then
+    if [[ $etapa == arranque ]]; then
+      # El siguiente perfil sustituye al contenedor. Mostrar solo el diagnostico de GPU.
+      "${dc[@]}" logs --no-color --tail=120 ollama 2>&1 |
+        grep -Ei 'inference compute|ignoring.*(GPU|integrated)|no compatible GPUs|unable to load.*(rocm|vulkan)|offloaded .+ layers|skipping.*(GPU|integrated)' |
+        grep -Eiv 'server config|environment|env=|password|authorization|token' | tail -8 >&2 || true
+    fi
+    return 1
+  fi
   anterior=$(leer_contadores || true)
   "${prueba[@]}" || return 1
   posterior=$(leer_contadores || true)

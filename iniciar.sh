@@ -4,23 +4,35 @@ cd -- "$(dirname -- "$0")"
 umask 077
 
 uso() {
-  echo 'Uso: bash iniciar.sh [auto|cpu|amd|nvidia|rocm|vulkan|base|ia] [--validar]'
+  echo 'Uso: bash iniciar.sh [auto|cpu|amd|nvidia|rocm|vulkan|base|ia] [--validar|--sincronizar-db]'
   echo 'Sin argumentos se aplica el modo guardado en Administración. El modo automático prueba AMD, NVIDIA y CPU en ese orden.'
+  echo 'Con --sincronizar-db, si PostgreSQL rechaza la clave, se cambia la del rol lumina a DB_PASSWORD del .env.'
   echo 'Con --validar solo se comprueban los archivos de Compose, sin arrancar servicios.'
 }
 modo=${1:-guardado}
 validar=0
+accion_db=comprobar
 case "$modo" in
   -h|--help) uso; exit 0 ;;
   --validar) modo=guardado; validar=1 ;;
+  --sincronizar-db) modo=guardado; accion_db=sincronizar ;;
   ia) modo=cpu ;;
   auto|base|cpu|guardado|amd|rocm|vulkan|nvidia) ;;
   *) uso >&2; exit 2 ;;
 esac
-if (( $# > 2 )) || { (( $# == 2 )) && [[ $2 != --validar || $validar == 1 ]]; }; then
-  uso >&2; exit 2
+if (( $# > 2 )); then uso >&2; exit 2; fi
+if (( $# == 2 )); then
+  if (( validar )) || [[ $accion_db == sincronizar ]]; then uso >&2; exit 2; fi
+  case "$2" in
+    --validar) validar=1 ;;
+    --sincronizar-db) accion_db=sincronizar ;;
+    *) uso >&2; exit 2 ;;
+  esac
 fi
-if (( $# == 2 )); then validar=1; fi
+if [[ $accion_db == sincronizar && ( ! -s .env || -n ${DB_PASSWORD+x} ) ]]; then
+  echo 'Para sincronizar se requiere el .env local y que DB_PASSWORD no esté definida en la terminal.' >&2
+  exit 2
+fi
 if docker compose version >/dev/null 2>&1; then
   motor=(docker compose)
 elif docker-compose version >/dev/null 2>&1; then
@@ -78,8 +90,9 @@ if (( validar )); then
   exit 0
 fi
 
+"${base[@]}" up -d --wait db
+"${base[@]}" exec -T db sh -s -- "$accion_db" < scripts/conexion-db.sh
 if [[ $modo == guardado ]]; then
-  "${base[@]}" up -d --wait db
   modo=$("${base[@]}" exec -T db psql -XqAt -U lumina -d lumina -v ON_ERROR_STOP=1 -f - < scripts/modo.sql)
 fi
 

@@ -62,6 +62,16 @@ curl -fsS http://localhost:8091/actuator/health/readiness
 
 Cuando el servidor está listo, el campo `status` muestra `UP`. Si aparece un error distinto en el registro, conserva el `.env` y los volúmenes mientras lo diagnosticas.
 
+## Si PostgreSQL rechaza la contraseña de lumina (28P01)
+
+Al extraer el ZIP en otra carpeta, el iniciador genera nuevas claves si falta el archivo oculto `.env`. El volumen `acervo` conserva la contraseña original de PostgreSQL. Docker puede mostrar la base como `Healthy` aunque la aplicación tenga una contraseña incorrecta. El iniciador ahora comprueba el acceso por TCP con una consulta antes de iniciar Ollama. Si falla, se detiene sin modificar la contraseña.
+
+1. Si conservas la carpeta original, aplica la actualización allí y ejecuta `bash iniciar.sh cpu` o `iniciar.bat cpu`. También puedes guardar una copia privada del `.env` nuevo y recuperar el original en la carpeta actual. Conserva el volumen y mantén ambos archivos en privado.
+2. Si perdiste el archivo original y quieres usar la clave del `.env` actual, ejecuta **una vez** `bash iniciar.sh cpu --sincronizar-db` en Linux o `iniciar.bat cpu --sincronizar-db` en Windows. Usa la carpeta que contiene el `.env` que vas a conservar. Debe existir antes de ejecutar esta opción y `DB_PASSWORD` debe estar sin definir en la terminal.
+3. Comprueba que [el servidor está listo](http://localhost:8091/actuator/health/readiness). Cuando veas `UP`, puedes ejecutar `bash iniciar.sh amd` para probar la Radeon o `bash iniciar.sh` para usar la preferencia guardada.
+
+La sincronización solo cambia la contraseña del rol de PostgreSQL `lumina` si la base rechaza la clave configurada. Usa el acceso local del contenedor `db` y comprueba de nuevo la conexión de red. Si ese acceso local está restringido, recupera el `.env` original o consulta al administrador de PostgreSQL. Los clientes externos que utilicen ese rol necesitarán la nueva clave. Se conservan las fichas, los préstamos y las contraseñas de las cuentas web existentes. Evita `docker compose down -v`, que elimina los volúmenes.
+
 ## Acceso desde celulares y otras computadoras
 
 Docker publica el portal, los nueve módulos y la API en el puerto **8091** de todas las interfaces de red por defecto. Cualquier equipo que pueda llegar a ese puerto puede abrir el sitio. Los usuarios y permisos siguen vigentes. PostgreSQL y Ollama en Docker se mantienen en la red interna.

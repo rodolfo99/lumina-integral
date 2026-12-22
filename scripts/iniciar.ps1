@@ -1,17 +1,22 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 $validar = $false
+$accionDb = 'comprobar'
 $modo = 'guardado'
 foreach ($valor in $args) {
-    if ($valor -eq '--validar' -and -not $validar) {$validar=$true; continue}
+    if ($valor -eq '--sincronizar-db' -and !$validar -and $accionDb -eq 'comprobar') {$accionDb='sincronizar'; continue}
+    if ($valor -eq '--validar' -and -not $validar -and $accionDb -eq 'comprobar') {$validar=$true; continue}
     if ($valor -in @('--help','-h','/?')) {
-        Write-Host 'Uso: iniciar.bat [auto|cpu|amd|nvidia|base|ia] [--validar]'
+        Write-Host 'Uso: iniciar.bat [auto|cpu|amd|nvidia|base|ia] [--validar|--sincronizar-db]'
         exit 0
     }
     if ($modo -ne 'guardado' -or $valor -notin @('auto','base','cpu','ia','amd','nvidia','detener')) {
-        throw 'Uso: iniciar.bat [auto|cpu|amd|nvidia|base|ia] [--validar]'
+        throw 'Uso: iniciar.bat [auto|cpu|amd|nvidia|base|ia] [--validar|--sincronizar-db]'
     }
     $modo=$valor.ToLowerInvariant()
+}
+if ($accionDb -eq 'sincronizar' -and ($modo -eq 'detener' -or !(Test-Path .env -PathType Leaf) -or !(Get-Item -Force .env).Length -or (Test-Path Env:DB_PASSWORD))) {
+    throw 'Para sincronizar se requiere el .env local y que DB_PASSWORD no este definida en la terminal.'
 }
 if ($modo -eq 'ia') { $modo='cpu' }
 function Invoke-LuminaCompose {
@@ -67,8 +72,11 @@ if (!(Test-Path '.env')) {
         [IO.File]::WriteAllLines((Join-Path (Get-Location) '.env'),[string[]]$contenido,[Text.UTF8Encoding]::new($false))
     } finally {$generador.Dispose()}
 }
+Invoke-LuminaCompose -f compose.yaml up -d --wait db
+$pruebaDb=(Get-Content -Raw -Encoding UTF8 'scripts/conexion-db.sh').Replace("`r", "")
+$pruebaDb | docker compose -f compose.yaml exec -T db sh -s -- $accionDb
+if ($LASTEXITCODE -ne 0) {throw 'No se pudo verificar la conexion con PostgreSQL. Revisa el mensaje anterior.'}
 if ($modo -eq 'guardado') {
-    Invoke-LuminaCompose -f compose.yaml up -d --wait db
     $modo=(Get-Content 'scripts/modo.sql' | docker compose -f compose.yaml exec -T db psql -XqAt -U lumina -d lumina -v ON_ERROR_STOP=1 -f - | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) {throw 'No se pudo consultar el modo de procesamiento.'}
 }

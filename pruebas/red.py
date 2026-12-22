@@ -1,4 +1,4 @@
-"""Comprueba la publicación del puerto web sin arrancar Docker ni leer el .env real."""
+"""Comprueba los puertos y los perfiles de GPU sin arrancar Docker ni leer el .env real."""
 import json
 import os
 from pathlib import Path
@@ -36,4 +36,15 @@ with TemporaryDirectory() as tmp:
             bindings = [(service, p.get("host_ip"), p["published"], p["target"], p["protocol"])
                         for service, spec in services.items() for p in spec.get("ports", [])]
             assert bindings == [("servidor", host, port, 8080, "tcp")], (name, mode, bindings)
+            if mode in ("amd", "vulkan", "cpu"):
+                settings = services["ollama"]["environment"]
+                assert settings["NVIDIA_VISIBLE_DEVICES"] == "void"
+                assert settings["OLLAMA_VULKAN"] == ("1" if mode == "vulkan" else "0")
+                if mode == "cpu":
+                    assert settings["ROCR_VISIBLE_DEVICES"] == settings["CUDA_VISIBLE_DEVICES"] == "-1"
+                    assert not services["ollama"].get("devices")
+                else:
+                    assert settings["OLLAMA_IGPU_ENABLE"] == "1"
+                    assert "CUDA_VISIBLE_DEVICES" not in settings
+                    assert "ROCR_VISIBLE_DEVICES" not in settings
         print("OK ·", name)

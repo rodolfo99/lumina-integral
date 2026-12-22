@@ -7,5 +7,5 @@ services:
       - "${LUMINA_RENDER:?Selecciona la Radeon con iniciar.sh amd}:${LUMINA_RENDER}"
     environment:
       NVIDIA_VISIBLE_DEVICES: "void"
-      CUDA_VISIBLE_DEVICES: "-1"
+      OLLAMA_IGPU_ENABLE: "1"
       OLLAMA_VULKAN: "0"

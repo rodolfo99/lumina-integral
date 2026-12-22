@@ -27,7 +27,7 @@ bash iniciar.sh amd
 bash comprobar-amd.sh
 ```
 
-El primer comando identifica los nodos de render de AMD mediante su fabricante PCI (1002). Si existe `/dev/kfd`, intenta primero ROCm. Si no está disponible o la comprobación falla, prueba Vulkan. El iniciador asigna un nodo de render de AMD al contenedor y deshabilita CUDA. Después comprueba el dispositivo que está utilizando el modelo de Lúmina. Si no se verifica AMD, intenta NVIDIA y finalmente CPU.
+El primer comando identifica los nodos de render de AMD mediante su fabricante PCI (1002). Si existe `/dev/kfd`, intenta primero ROCm. Si no está disponible o la comprobación falla, prueba Vulkan. Ambos perfiles exponen un solo nodo Radeon, permiten las GPU integradas con `OLLAMA_IGPU_ENABLE=1` y omiten `CUDA_VISIBLE_DEVICES=-1`, que también puede ocultar dispositivos a HIP. Se mantiene `NVIDIA_VISIBLE_DEVICES=void`. Después se comprueba el dispositivo que utiliza el modelo de Lúmina. Si no se verifica AMD, se intenta NVIDIA y finalmente CPU.
 
 El segundo comando vuelve a comprobar únicamente AMD. Si ya se inició con otro dispositivo lo indica y devuelve un código de error. No cambia el modo. El número de vectores existentes no afecta a esta comprobación.
 
@@ -43,7 +43,7 @@ Si hay varias Radeon, puedes escoger el nodo con `LUMINA_RENDER=/dev/dri/renderD
 
 El modo Automático comprueba las GPU disponibles antes de iniciar. Se usa CPU cuando no hay tarjetas compatibles, cuando el contenedor no obtiene acceso o cuando falla la inferencia con GPU. La aplicación conserva el modelo y los vectores válidos del volumen del proyecto. La detección se repite al volver a ejecutar el iniciador. Un reinicio interno de Docker por sí solo no vuelve a ejecutar esa detección.
 
-Para diagnosticar Linux revisa `ls -l /dev/dri /dev/kfd`, `docker compose --profile ia logs --tail=80 ollama` y la salida del iniciador. Para NVIDIA se requiere acceso de Docker a la GPU. Para comprobar únicamente los archivos de configuración, sin iniciar servicios, usa `bash iniciar.sh --validar` o `iniciar.bat --validar`. Esta validación no mide el hardware.
+En Linux, si falla la primera prueba del modelo, el iniciador muestra hasta ocho líneas de diagnóstico de GPU cuando están disponibles. Revisa esas líneas antes del cambio de perfil. Después del cambio, `docker compose --profile ia logs --tail=80 ollama` muestra el registro del contenedor activo. Comprueba también los permisos con `ls -l /dev/dri /dev/kfd`. Para NVIDIA se requiere acceso de Docker a la GPU. Para verificar solo los archivos de configuración, sin iniciar servicios, usa `bash iniciar.sh --validar` o `iniciar.bat --validar`. Esta validación no mide el hardware.
 
 El modo CPU utiliza Ollama sin exponer dispositivos de GPU. El modelo predeterminado es `qwen3-embedding:0.6b`. El primer arranque puede descargar las imágenes de Docker y el modelo. Si Ollama no logra descargar el modelo, la búsqueda textual sigue disponible en cuanto arranca el servidor. Consulta el avance con `bash indexar.sh estado`.
 
