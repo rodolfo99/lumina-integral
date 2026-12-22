@@ -1,0 +1,17 @@
+.env
+backups/
+**/target/
+releases/*.jar
+**/node_modules/
+**/dist/
+**/.angular/
+**/data/
+*.log
+.idea/
+*.iml
+.DS_Store
+tests/browser/results/
+
+/build/
+__pycache__/
+.venv/
