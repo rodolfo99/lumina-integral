@@ -186,12 +186,18 @@ export class ShellComponent extends Panel implements OnInit {
     if (this.session.token()) {
       try {
         const user = await this.api.get<User>("/auth/me");
+        if (this.readerAccess(user)) return;
         this.session.user.set(user);
       } catch {
         this.session.clear();
       }
     }
     this.loading = false;
+  }
+  private readerAccess(user: User) {
+    if (user.roles.some(role => role !== "QUERY")) return false;
+    location.replace("/opac/");
+    return true;
   }
   login() {
     this.run(async () => {
@@ -201,6 +207,7 @@ export class ShellComponent extends Panel implements OnInit {
       );
       this.session.save(r.token, r.user);
       this.password = "";
+      this.readerAccess(r.user);
     });
   }
   async logout() {

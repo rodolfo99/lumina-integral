@@ -1,30 +1,13 @@
 import { bootstrapApplication } from "@angular/platform-browser";
 import { provideZoneChangeDetection } from "@angular/core";
-import { provideHttpClient, withInterceptors } from "@angular/common/http";
-import { provideRouter } from "@angular/router";
-import { ShellComponent } from "../../../shared/shell";
-import { MODULE, authInterceptor } from "../../../shared/api";
-bootstrapApplication(ShellComponent, {
+import { provideHttpClient } from "@angular/common/http";
+import { SearchComponent } from "../../../modules/consultas";
+
+// El catálogo es público incluso si hay una sesión del personal en la pestaña.
+// No carga el menú de gestión ni envía el token de sesión a la API.
+bootstrapApplication(SearchComponent, {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideHttpClient(withInterceptors([authInterceptor])),
-    {
-      provide: MODULE,
-      useValue: {
-        id: "opac",
-        title: "Catálogo en línea",
-        role: "QUERY",
-        description: "Explora el catálogo de la biblioteca",
-        public: true,
-      },
-    },
-    provideRouter([
-      {
-        path: "",
-        loadComponent: () =>
-          import("../../../modules/consultas").then((m) => m.SearchComponent),
-      },
-      { path: "**", redirectTo: "" },
-    ]),
+    provideHttpClient(),
   ],
 }).catch(console.error);

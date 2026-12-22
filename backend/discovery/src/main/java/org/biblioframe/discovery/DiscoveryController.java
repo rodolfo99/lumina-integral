@@ -10,6 +10,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/public")
 public class DiscoveryController {
   private final Db db;
+  private static final String COVER = """
+      coalesce((SELECT url FROM lumina_portada WHERE work_id=w.id),
+               (SELECT archivo FROM portadas WHERE libro=w.lumina_id),
+               (SELECT '/consultas/arte/'||numero||'.webp' FROM lumina_demo
+                WHERE work_id=w.id AND titulo=w.title))
+      """;
 
   public DiscoveryController(Db db) {
     this.db = db;
@@ -41,17 +47,15 @@ public class DiscoveryController {
  AND (:author='' OR EXISTS(SELECT 1 FROM bf_contribution c JOIN bf_authority a ON a.id=c.authority_id WHERE c.work_id=w.id AND a.label ILIKE :alike))
  AND (:isbn='' OR EXISTS(SELECT 1 FROM bf_instance i WHERE i.work_id=w.id AND i.isbn ILIKE :ilike))
  AND (:subject='' OR EXISTS(SELECT 1 FROM bf_subject s JOIN bf_authority a ON a.id=s.authority_id WHERE s.work_id=w.id AND a.label ILIKE :slike))
- AND (NOT :available OR EXISTS(SELECT 1 FROM bf_item c JOIN bf_instance i ON i.id=c.instance_id WHERE i.work_id=w.id AND c.status='AVAILABLE'))
+ AND (NOT :available OR EXISTS(SELECT 1 FROM bf_item c JOIN bf_instance i ON i.id=c.instance_id WHERE i.work_id=w.id AND c.status='AVAILABLE' AND (:allLibraries OR c.library_id=:library)))
 """;
     return db.page(
         """
-SELECT w.id,w.title,w.subtitle,w.language,w.classification,
- (SELECT coalesce((SELECT url FROM lumina_portada WHERE work_id=w.id),
-      (SELECT archivo FROM portadas WHERE libro=w.lumina_id),
-      (SELECT '/consultas/arte/'||numero||'.webp' FROM lumina_demo WHERE work_id=w.id AND titulo=w.title))) AS portada,
+SELECT w.id,w.title,w.subtitle,w.language,
+ %s AS portada,
 (SELECT string_agg(a.label,'; ' ORDER BY a.label) FROM bf_contribution c JOIN bf_authority a ON a.id=c.authority_id WHERE c.work_id=w.id) AS authors,
-(SELECT count(*) FROM bf_item c JOIN bf_instance i ON i.id=c.instance_id WHERE i.work_id=w.id AND c.status='AVAILABLE') AS available
-"""
+(SELECT count(*) FROM bf_item c JOIN bf_instance i ON i.id=c.instance_id WHERE i.work_id=w.id AND c.status='AVAILABLE' AND (:allLibraries OR c.library_id=:library)) AS available
+""".formatted(COVER)
             + where
             + " ORDER BY ts_rank(w.search_vector,websearch_to_tsquery('spanish',:q))"
             + " DESC,w.title,w.id",
@@ -95,33 +99,35 @@ SELECT w.id,w.title,w.subtitle,w.language,w.classification,
   public Map<String, Object> detail(@PathVariable UUID id) {
     var w =
         db.one(
-            "SELECT id,title,subtitle,language,summary,classification,classification_scheme FROM"
-                + " bf_work WHERE id=:id AND status='PUBLISHED'",
+            "SELECT w.id,w.title,w.subtitle,w.language,w.summary," + COVER
+                + " AS portada FROM bf_work w WHERE w.id=:id AND w.status='PUBLISHED'",
             p("id", id));
     w.put(
         "contributions",
         db.list(
-            "SELECT a.id,a.label,a.external_uri,c.role FROM bf_contribution c JOIN bf_authority a"
+            "SELECT DISTINCT a.label FROM bf_contribution c JOIN bf_authority a"
                 + " ON a.id=c.authority_id WHERE c.work_id=:id ORDER BY a.label",
             p("id", id)));
     w.put(
         "subjects",
         db.list(
-            "SELECT a.id,a.label,a.external_uri FROM bf_subject s JOIN bf_authority a ON"
+            "SELECT DISTINCT a.label FROM bf_subject s JOIN bf_authority a ON"
                 + " a.id=s.authority_id WHERE s.work_id=:id ORDER BY a.label",
             p("id", id)));
     var editions =
         db.list(
-            "SELECT i.*,c.revision AS cover_revision FROM bf_instance i LEFT JOIN edition_cover c ON c.instance_id=i.id WHERE i.work_id=:id ORDER BY publication_year DESC NULLS"
-                + " LAST,id",
+            "SELECT i.id,i.title,i.isbn,i.publisher,i.publication_place,i.publication_year,"
+                + " i.edition,i.extent,c.revision AS cover_revision FROM bf_instance i"
+                + " LEFT JOIN edition_cover c ON c.instance_id=i.id WHERE i.work_id=:id"
+                + " ORDER BY i.publication_year DESC NULLS LAST,i.id",
             p("id", id));
     for (var edition : editions)
       edition.put(
           "items",
           db.list(
-              "SELECT c.id,c.barcode,c.shelfmark,c.status,l.name AS library_name FROM bf_item c"
+              "SELECT c.shelfmark,c.status,l.name AS library_name FROM bf_item c"
                   + " JOIN library l ON l.id=c.library_id WHERE c.instance_id=:id AND"
-                  + " c.status<>'WITHDRAWN' ORDER BY l.name,c.barcode",
+                  + " c.status<>'WITHDRAWN' ORDER BY l.name,c.shelfmark,c.status",
               p("id", edition.get("id"))));
     w.put("instances", editions);
     return w;

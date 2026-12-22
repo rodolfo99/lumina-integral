@@ -11,10 +11,14 @@ La [Universidad de Colima](https://siabuc.ucol.mx/) documenta los procesos de SI
 | Inventario | `/inventario/` | Existencias, filtros por colección y signatura, conteo físico, faltantes, traslados y bajas con historial |
 | Servicios | `/servicios/` | Registro de visitas, atenciones de referencia, equipos y espacios, reservas y periodos de uso |
 | Administración | `/administracion/` | Cuentas, roles, vínculo de lector, zona horaria, selección automática de CPU o GPU, políticas, instituciones, bitácora, estadísticas, reportes y respaldos |
-| OPAC | `/opac/` | Consulta pública con filtros, exploración por autor y tema, detalle bibliográfico, existencias por biblioteca y citas |
+| OPAC | `/opac/` | Catálogo independiente sin navegación de gestión. Portadas, búsqueda, filtros, resumen, ubicación, disponibilidad y citas |
 | Repositorio digital | `/repositorio/` | Colecciones, depósitos, archivos versionados, revisión, embargo, publicación y vínculo a obra BIBFRAME |
 
 Los módulos de personal se habilitan según el rol. Cada pestaña usa una sesión de navegador. Para cambiar de cuenta utiliza **Salir**. No compartas una misma sesión de personal con lectores.
+
+El OPAC se inicia por separado y utiliza únicamente las rutas de consulta pública. El portal muestra los módulos de gestión según los permisos de cada cuenta. Al abrir un módulo interno con una cuenta que solo tiene el permiso de lector (`QUERY`), el navegador vuelve al OPAC. El servidor verifica los permisos en la API, incluidas las operaciones de Análisis.
+
+Las respuestas de `/api/public/catalog` y sus fichas ya no incluyen la clasificación técnica, los códigos de barras, el identificador de cada ejemplar ni las versiones de edición. Para integraciones de inventario, usa la API de gestión con los permisos correspondientes. La publicación de datos enlazados y los formatos bibliográficos se conservan por separado.
 
 ## Cómo se conectan las fichas
 

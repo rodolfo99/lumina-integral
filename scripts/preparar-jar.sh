@@ -4,7 +4,15 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 archivo=dist/lumina-integral.jar
 marca=dist/.distribucion
-if [[ -s $archivo && ! -f $marca ]]; then exit 0; fi
+# El ZIP inicial distribuía el JAR completo sin marca. Conservar compilaciones propias.
+if [[ -s $archivo && ! -f $marca ]]; then
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$archivo")
+  else
+    actual=$(shasum -a 256 "$archivo")
+  fi
+  [[ -f distribucion/anteriores.sha256 ]] && grep -Fqx "${actual%% *}" distribucion/anteriores.sha256 || exit 0
+fi
 read -r suma _ < distribucion/servidor.sha256
 [[ $suma =~ ^[0-9a-f]{64}$ ]] || { echo 'Falta la suma del servidor.' >&2; exit 1; }
 comprobar() {

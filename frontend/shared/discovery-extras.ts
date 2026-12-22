@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter } from "@angular/core";
+import { Component, OnInit, Input, Output, EventEmitter } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Panel, emptyPage, today } from "./api";
@@ -8,18 +8,6 @@ import { NoticeComponent, PagebarComponent } from "./widgets";
   standalone: true,
   imports: [CommonModule, FormsModule, NoticeComponent, PagebarComponent],
   template: `<section class="v2-operations">
-    <div class="catalog-tabs">
-      <button [class.ghost]="tab !== 'repository'" (click)="tab = 'repository'">
-        Repositorio digital</button
-      ><button
-        [class.ghost]="tab !== 'browse'"
-        (click)="tab = 'browse'; browse()"
-      >
-        Explorar temas y autores</button
-      ><button [class.ghost]="tab !== 'library'" (click)="tab = 'library'">
-        Nuestra biblioteca
-      </button>
-    </div>
     <bf-notice [error]="error" [message]="message" />
     @if (tab === "repository") {
       <div class="card">
@@ -69,7 +57,7 @@ import { NoticeComponent, PagebarComponent } from "./widgets";
     }
     @if (tab === "browse") {
       <div class="card">
-        <h2>Exploración temática</h2>
+        <h2>Temas y autores</h2>
         <form class="form-grid" (ngSubmit)="browse()">
           <label
             >Explorar<select name="kind" [(ngModel)]="kind">
@@ -78,7 +66,7 @@ import { NoticeComponent, PagebarComponent } from "./widgets";
               <option value="ORGANIZATION">Instituciones</option>
             </select></label
           ><label
-            >Inicial o prefijo<input
+            >Empieza con<input
               name="prefix"
               [(ngModel)]="prefix"
               maxlength="100" /></label
@@ -125,7 +113,7 @@ import { NoticeComponent, PagebarComponent } from "./widgets";
 })
 export class DiscoveryExtrasComponent extends Panel implements OnInit {
   @Output() picked = new EventEmitter<{ kind: string; label: string }>();
-  tab = "repository";
+  @Input() tab = "repository";
   q = "";
   results = emptyPage();
   pages: any[] = [];
@@ -136,10 +124,16 @@ export class DiscoveryExtrasComponent extends Panel implements OnInit {
   email = "";
   today = today();
   ngOnInit() {
-    this.run(async () => {
-      this.pages = await this.api.get("/public/pages");
-      this.results = await this.api.get("/public/repository");
-    });
+    if (this.tab === "browse") this.browse();
+    else if (this.tab === "repository") {
+      this.run(async () => {
+        this.zone.set((await this.api.get("/public/reloj")).zona);
+        this.today = today();
+        this.results = await this.api.get("/public/repository");
+      });
+    } else {
+      this.run(async () => { this.pages = await this.api.get("/public/pages"); });
+    }
   }
   search(page = 0) {
     this.run(async () => {

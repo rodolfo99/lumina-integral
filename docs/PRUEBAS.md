@@ -22,6 +22,18 @@ Las pruebas que importan, prestan o modifican fichas requieren una base **desech
 
 Se ejecutaron Java y PostgreSQL directamente. Quedan sin prueba de ejecución el despliegue en contenedores, Windows, la descarga y el cálculo con Ollama o GPU y el envío real de correo SMTP. La prueba de corrección usó muestras de intercambio. No se utilizó una base institucional real.
 
+## Verificar el OPAC
+
+En la instalación de pruebas con demo y las variables `BF_URL`, `ADMIN_PASSWORD` y `DEMO_PASSWORD` de la prueba HTTP, ejecuta los siguientes comandos.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+LUMINA_PRUEBAS=1 python pruebas/opac.py
+```
+
+La prueba navega como visitante, lector y administrador. Verifica pantallas de 320, 390, 768 y 1366 píxeles, menús, filtros, ficha, cita y retorno a resultados. Revisa que las peticiones del catálogo usen solo la API pública sin enviar la sesión de gestión y que una cuenta de lector que intente abrir Análisis vuelva al OPAC. La prueba HTTP comprueba además que el servidor deniegue el acceso a las operaciones internas.
+
 ## Verificar el acceso de red
 
 Con Python 3 y Docker Compose v2 ejecuta `python3 pruebas/red.py`. Comprueba las asignaciones de puertos en los seis perfiles de Compose sin iniciar contenedores ni modificar el `.env` de la instalación. Verifica que solo se publique el servicio web en instalaciones nuevas y anteriores, con puerto personalizado, acceso local e interfaces específicas.

@@ -1,12 +1,20 @@
-# Lúmina Integral 1.0.0 · Revisión CPU y GPU
+# Lúmina Integral 1.0.0 · Catálogo público para lectores
 
 Sistema bibliotecario para instalación local. Integra el catálogo y los procesos de BiblioFrame 2.1 con el buscador y el recomendador de Lúmina 1.5.0. **Consultas abre Lúmina**. Las fichas se capturan una sola vez en Análisis. Al publicarlas, sus datos y portadas aparecen en Lúmina y en el OPAC.
 
 Es una variante independiente. Sus volúmenes, puerto web y base de datos se separan de los de Lúmina y BiblioFrame. La primera instalación incluye la demostración. No conecta con instalaciones locales previas ni copia sus cuentas o datos particulares.
 
+## Catálogo para lectores
+
+Comparte la ruta [`/opac/`](http://localhost:8091/opac/) con los lectores, usando la dirección de tu servidor. Muestra solo títulos publicados y abre sin iniciar sesión. La misma vista se presenta a visitantes, lectores y personal. El OPAC no incluye enlaces a módulos internos ni envía el token del personal.
+
+- Busca por título, autor o tema. Usa **Solo disponibles** o abre **Filtros** para elegir biblioteca, idioma, material, ISBN o editorial.
+- Toca una portada para ver el resumen, la biblioteca, la ubicación en estante y la disponibilidad. **Datos de la edición** y **Cómo citar esta obra** se despliegan cuando los necesitas.
+- Para recomendaciones, reservas o préstamos personales, entra en [Lúmina](http://localhost:8091/consultas/) desde el portal. El personal autorizado mantiene la captura y exportación de MARC 21 y BIBFRAME en **Análisis**.
+
 ## Actualizar una instalación existente
 
-Conserva tu archivo oculto `.env` y los volúmenes de Docker. Extrae la revisión en la carpeta de tu instalación de Lúmina Integral o copia tu `.env` anterior a la nueva carpeta antes de iniciar. No reemplaces tus claves con las de ejemplo. El iniciador mantiene el mismo proyecto Docker y la actualización añade la preferencia de procesamiento sin volver a cargar las fichas de demostración.
+En una copia de Git ejecuta `git pull --ff-only` y luego `bash iniciar.sh` en Ubuntu o `iniciar.bat` en Windows. Si usaste un ZIP, extrae el proyecto completo actualizado y conserva tu archivo oculto `.env` y los volúmenes de Docker. El iniciador reconoce el JAR de la distribución anterior y conserva los ejecutables compilados por tu cuenta. Si utilizas una compilación propia, vuelve a compilar antes de iniciar. La actualización mantiene el acervo y las cuentas.
 
 ## Primer arranque
 

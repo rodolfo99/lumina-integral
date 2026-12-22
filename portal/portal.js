@@ -18,16 +18,27 @@ const acceso=(dest="")=>{
   $("indicacion").textContent=dest==="/consultas/"?"Entra con tu cuenta de lector para ver tus recomendaciones y reservas.":"Usa tu cuenta de la biblioteca.";
   $("dialogo").showModal();
 };
-for (const [id,title,description,icon] of modules){
-  const a=document.createElement("a");
-  a.href="/"+id+"/";
-  a.innerHTML='<span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icon+'"/></svg><i class="ir" aria-hidden="true"></i></span><b>'+title+'</b><p>'+description+'</p>';
-  a.onclick=e=>{ if(!token() && id!=="opac"){e.preventDefault();acceso(a.pathname);} };
-  $("modulos").append(a);
-}
+const roles={
+  analisis:["ANALYSIS"], inventario:["INVENTORY"], prestamos:["LOANS"],
+  adquisiciones:["ACQUISITIONS"], administracion:["ADMIN"], servicios:["SERVICES"],
+  repositorio:["REPOSITORY","REPOSITORY_REVIEW"]
+};
 function identify(user){
   $("nombre").textContent=user.displayName;
   $("acceso").textContent="Salir";
+  $("modulos").replaceChildren();
+  const permitted=id=>user.roles.includes("ADMIN") || roles[id]?.some(r=>user.roles.includes(r));
+  const staff=modules.filter(([id])=>id!=="opac" && permitted(id));
+  $("gestion").hidden=!staff.length;
+  $("pie").textContent=staff.length?"BIBFRAME 2.0 · MARC 21":"";
+  if(!staff.length) return;
+  for (const [id,title,description,icon] of modules){
+    if(id!=="opac" && !permitted(id)) continue;
+    const a=document.createElement("a");
+    a.href="/"+id+"/";
+    a.innerHTML='<span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icon+'"/></svg><i class="ir" aria-hidden="true"></i></span><b>'+title+'</b><p>'+description+'</p>';
+    $("modulos").append(a);
+  }
 }
 async function start(){
   if(token()){

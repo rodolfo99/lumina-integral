@@ -2,7 +2,12 @@ $ErrorActionPreference='Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 $destino=Join-Path (Get-Location) 'dist/lumina-integral.jar'
 $marca=Join-Path (Get-Location) 'dist/.distribucion'
-if ((Test-Path $destino) -and (Get-Item $destino).Length -gt 0 -and !(Test-Path $marca)) { return }
+# Solo actualizar un JAR sin marca si pertenece a una distribucion anterior.
+if ((Test-Path $destino) -and (Get-Item $destino).Length -gt 0 -and !(Test-Path $marca)) {
+    if (!(Test-Path 'distribucion/anteriores.sha256')) { return }
+    $actual=(Get-FileHash -Algorithm SHA256 $destino).Hash
+    if ($actual -notin @(Get-Content 'distribucion/anteriores.sha256')) { return }
+}
 $suma=((Get-Content 'distribucion/servidor.sha256' -TotalCount 1) -split '\s+')[0]
 if ($suma -notmatch '^[0-9a-f]{64}$') {throw 'Falta la suma del servidor.'}
 if ((Test-Path $destino) -and (Get-FileHash -Algorithm SHA256 $destino).Hash -eq $suma) {return}

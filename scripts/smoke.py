@@ -46,7 +46,10 @@ copy=request('POST','/inventory/items',{'instanceId':instance['id'],'libraryId':
 request('POST','/inventory/items',{'instanceId':instance['id'],'libraryId':library['id'],'barcode':barcode,'shelfmark':''},expected=409);ok('Código de barras único')
 result=request('GET','/public/catalog?q='+SUFFIX+'&author=QA&isbn=QA-'+SUFFIX+'&subject=QA&available=true',auth='')
 assert result['total']==1,result
-record=request('GET','/public/catalog/'+work['id'],auth='');assert record['instances'][0]['items'][0]['barcode']==barcode;ok('Consulta combinada y disponibilidad pública')
+record=request('GET','/public/catalog/'+work['id'],auth='')
+public_copy=record['instances'][0]['items'][0]
+assert public_copy=={'shelfmark':'020 QA','status':'AVAILABLE','libraryName':library['name']},public_copy
+ok('Consulta combinada y disponibilidad sin identificadores de inventario')
 validation=request('GET','/catalog/works/'+work['id']+'/validate');assert validation['conforms'],validation
 for fmt in ['turtle','rdfxml','jsonld']:
     text=request('GET','/catalog/works/'+work['id']+'/rdf?format='+fmt,raw=True);assert 'bibframe' in text

@@ -43,6 +43,19 @@ print("OK · Datos iniciales, búsqueda sin modelo, seis filas, perfiles y favor
 book=inicio["libros"][0]
 wid=book["obra"]
 record=get("catalog/works/"+wid,admin)
+for visitante in (None, rod, admin):
+    publica=get("public/catalog/"+wid,visitante)
+    assert publica["title"]==record["title"] and publica["portada"]
+    assert "classificationScheme" not in publica and "classification" not in publica
+    for ed in publica["instances"]:
+        assert not {"workId","version","responsibilityStatement"}.intersection(ed)
+        for item in ed["items"]:
+            assert set(item)=={"libraryName","shelfmark","status"},item
+for usuario,estado in ((None,401),(rod,403)):
+    for path in ("catalog/works","catalog/works/"+wid,"catalog/works/"+wid+"/rdf","catalog/exchange/"+wid):
+        get(path,usuario,status=estado)
+    call("POST","catalog/works",usuario,estado,json={})
+print("OK · OPAC sin campos de gestión y acceso a Análisis limitado al personal")
 instance=record["instances"][0]["id"]
 cover="catalog/instances/"+instance+"/cover"
 jpeg=Path(__file__).with_name("portada-ejemplo.jpg").read_bytes()

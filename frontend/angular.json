@@ -416,7 +416,8 @@
             "tsConfig": "apps/opac/tsconfig.app.json",
             "index": "apps/opac/src/index.html",
             "styles": [
-              "shared/styles.css"
+              "shared/styles.css",
+              "apps/opac/src/opac.css"
             ],
             "outputPath": "dist/opac",
             "polyfills": [
