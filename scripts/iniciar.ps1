@@ -118,7 +118,27 @@ if ($modo -in @('base','cpu')) {
 } elseif ($modo -notin @('amd','nvidia')) {
     throw 'Modo de procesamiento desconocido.'
 }
-$puerto=((Get-Content .env | Where-Object {$_ -match '^PUERTO_WEB='}) -split '=')[-1]
+$puerto='8091'
+$interfaz=''
+foreach ($linea in Get-Content .env) {
+    if ($linea -match '^PUERTO_WEB=(\d+)$') {$puerto=$Matches[1]}
+    if ($linea -match '^IP_WEB=(.*)$') {$interfaz=$Matches[1].Trim()}
+}
 if ($env:PUERTO_WEB) {$puerto=$env:PUERTO_WEB}
-Write-Host "Lumina Integral - $modo - http://localhost:$puerto/"
+if ($env:IP_WEB) {$interfaz=$env:IP_WEB}
+if (!$interfaz -or $interfaz -eq '0.0.0.0') {
+    Write-Host "Lumina Integral - $modo - http://localhost:$puerto/"
+    Write-Host "Acceso por red activo en el puerto $puerto. En el celular usa la IP del servidor."
+    if (Get-Command Get-NetIPConfiguration -ErrorAction SilentlyContinue) {
+        try {
+            foreach ($red in Get-NetIPConfiguration -ErrorAction Stop) {
+                foreach ($ip in $red.IPv4Address) {
+                    Write-Host "  $($red.InterfaceAlias) - http://$($ip.IPAddress):$puerto/"
+                }
+            }
+        } catch {Write-Host 'Consulta la direccion IPv4 con ipconfig.'}
+    }
+} else {
+    Write-Host "Lumina Integral - $modo - http://${interfaz}:$puerto/"
+}
 Write-Host 'Claves iniciales en .env. ADMIN_PASSWORD para admin y DEMO_PASSWORD para los perfiles de muestra.'

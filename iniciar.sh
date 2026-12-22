@@ -163,5 +163,19 @@ case "$modo" in
   *) echo 'No se reconoce la preferencia. Ejecuta bash iniciar.sh auto.' >&2; exit 2 ;;
 esac
 puerto=$(sed -n 's/^PUERTO_WEB=//p' .env | head -n 1)
-echo "Lúmina Integral · $MODO_EN_USO · http://localhost:${PUERTO_WEB:-${puerto:-8091}}/"
+puerto=${puerto%$'\r'}
+puerto=${PUERTO_WEB:-${puerto:-8091}}
+interfaz=$(sed -n 's/^IP_WEB=//p' .env | head -n 1)
+interfaz=${IP_WEB-${interfaz%$'\r'}}
+if [[ -z $interfaz || $interfaz == 0.0.0.0 ]]; then
+  echo "Lúmina Integral · $MODO_EN_USO · http://localhost:$puerto/"
+  echo "Acceso por red activo en el puerto $puerto. En el celular usa la IP del servidor."
+  if command -v ip >/dev/null; then
+    ip -o -4 addr show up scope global 2>/dev/null | awk -v puerto="$puerto" '
+      $2 !~ /^(docker|br-|veth)/ { split($4,ip,"/"); print "  " $2 " · http://" ip[1] ":" puerto "/" }
+    ' || true
+  fi
+else
+  echo "Lúmina Integral · $MODO_EN_USO · http://$interfaz:$puerto/"
+fi
 echo 'Claves iniciales en .env. ADMIN_PASSWORD para admin y DEMO_PASSWORD para rodolfo, sofia, mateo e invitado si habilitaste la demo.'

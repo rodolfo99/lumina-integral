@@ -37,11 +37,24 @@ En Windows, abre la carpeta del proyecto y ejecuta `iniciar.bat`. Si solo necesi
 3. Consulta el archivo oculto `.env` generado en la carpeta del proyecto. El administrador se llama `admin` y su contraseña inicial está en `ADMIN_PASSWORD`. Los cuatro perfiles de prueba usan la clave inicial de `DEMO_PASSWORD`. La contraseña de PostgreSQL es diferente.
 4. Entra como `admin` para abrir [Análisis](http://localhost:8091/analisis/) o [Administración](http://localhost:8091/administracion/). Cierra sesión y entra como `rodolfo` para probar las recomendaciones personales.
 
-No distribuyas tu archivo `.env`. Cambia las claves desde la aplicación después del primer acceso. Los valores iniciales en `.env` no sustituyen las contraseñas guardadas en PostgreSQL. Si modificas `PUERTO_WEB` antes de iniciar, ajusta también `BASE_URI` y la dirección del navegador. El servicio escucha en la interfaz local. Para un despliegue compartido configura HTTPS, un dominio estable, permisos, respaldos y cuentas individuales sin datos de muestra.
+Para entrar como lector, pulsa **Iniciar sesión**, escribe `rodolfo` en minúsculas y usa la clave inicial de `DEMO_PASSWORD`. En Ubuntu puedes consultarla en privado con `grep '^DEMO_PASSWORD=' .env` desde la carpeta de instalación. Copia solo lo que sigue al signo igual. Al entrar verás las recomendaciones en Consultas. Si cambiaste la contraseña en la aplicación, usa la nueva. Conserva tu archivo `.env` en privado.
+
+## Acceso desde celulares y otras computadoras
+
+Docker publica el portal, los nueve módulos y la API en el puerto **8091** de todas las interfaces de red por defecto. Cualquier equipo que pueda llegar a ese puerto puede abrir el sitio. Los usuarios y permisos siguen vigentes. PostgreSQL y Ollama en Docker se mantienen en la red interna.
+
+1. Si instalaste con Git, ejecuta `git pull --ff-only` desde la carpeta de Lúmina Integral. Si tienes la distribución anterior en ZIP, basta con actualizar el archivo `compose.yaml` desde este repositorio para activar el acceso de red. Conserva tu `.env` y los volúmenes.
+2. Ejecuta `bash iniciar.sh` en Linux o `iniciar.bat` en Windows para aplicar el cambio. Funciona también con un `.env` anterior sin `IP_WEB`.
+3. El iniciador intenta mostrar los enlaces de red disponibles. Si necesitas consultar la IP local de la computadora que ejecuta Docker, usa `hostname -I` en Ubuntu o `ipconfig` en Windows. Elige la dirección de la conexión Wi-Fi o Ethernet que comparte la red con el celular.
+4. Si la IP es `192.168.1.50`, abre `http://192.168.1.50:8091/` en el celular o `http://192.168.1.50:8091/consultas/` para ir a Lúmina. Sustituye la IP del ejemplo por la de tu servidor. En el celular, `localhost` apunta al propio celular.
+
+Para comprobar la conexión abre `/actuator/health` en esa misma dirección. Si el sitio solo abre en el servidor, comprueba que el cortafuegos permita el puerto TCP elegido y que la red permita la comunicación entre los equipos. El iniciador no cambia el cortafuegos ni el router. La instalación usa HTTP. Para acceso por Internet utiliza HTTPS y cuentas individuales o una VPN.
+
+Para volver al acceso local, establece `IP_WEB=127.0.0.1` en `.env` y ejecuta el iniciador. Para habilitar todas las interfaces nuevamente deja `IP_WEB=` vacío. Si compartes registros BIBFRAME, configura `BASE_URI` con una dirección estable de la biblioteca, por ejemplo `https://biblioteca.example.org/api/public/resources/`. Esta variable identifica los recursos RDF y es independiente de la IP de escucha.
 
 ## Puertos y direcciones
 
-La instalación con Docker publica un solo puerto web, **8091** en la máquina local. El portal, los módulos y la API comparten ese puerto. El último dato de cada fila se usa únicamente al ejecutar la aplicación Angular por separado durante el desarrollo.
+En el servidor puedes usar los enlaces de la tabla. En otro equipo sustituye `localhost` por la IP o el nombre del servidor. La última columna solo se usa al ejecutar Angular por separado durante el desarrollo.
 
 | Módulo | Dirección con Docker | Puerto de desarrollo Angular |
 |---|---|---:|

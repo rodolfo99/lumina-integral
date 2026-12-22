@@ -47,7 +47,8 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-}
       AUTO_DESCARGA: ${AUTO_DESCARGA:-false}
     ports:
-      - "127.0.0.1:${PUERTO_WEB:-8091}:8080"
+      # Sin IP_WEB se publica en todas las interfaces. Solo se expone la web.
+      - "${IP_WEB:-}${IP_WEB:+:}${PUERTO_WEB:-8091}:8080"
     volumes:
       - archivos:/data
     healthcheck:

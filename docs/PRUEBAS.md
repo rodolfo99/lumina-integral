@@ -22,6 +22,12 @@ Las pruebas que importan, prestan o modifican fichas requieren una base **desech
 
 Se ejecutaron Java y PostgreSQL directamente. Quedan sin prueba de ejecución el despliegue en contenedores, Windows, la descarga y el cálculo con Ollama o GPU y el envío real de correo SMTP. La prueba de corrección usó muestras de intercambio. No se utilizó una base institucional real.
 
+## Verificar el acceso de red
+
+Con Python 3 y Docker Compose v2 ejecuta `python3 pruebas/red.py`. Comprueba las asignaciones de puertos en los seis perfiles de Compose sin iniciar contenedores ni modificar el `.env` de la instalación. Verifica que solo se publique el servicio web en instalaciones nuevas y anteriores, con puerto personalizado, acceso local e interfaces específicas.
+
+Para probar una instalación en tu red, abre `http://IP_DEL_SERVIDOR:8091/actuator/health` desde un segundo dispositivo. Sustituye la IP y el puerto por los de tu instalación. Comprueba que se muestre `UP`, que puedas abrir el portal y que el usuario de demostración `rodolfo` llegue a **Consultas → Mis préstamos**. Para restringir el acceso al servidor, configura `IP_WEB=127.0.0.1` y ejecuta el iniciador de nuevo.
+
 ## Repetir las pruebas de servidor
 
 Desde la raíz, con JDK 21 y Maven 3.9, ejecuta `mvn -f backend/pom.xml test`. La integración crea un PostgreSQL temporal mediante Testcontainers si Docker está disponible. Para usar una base externa vacía con pgvector instalado configura `BF_TEST_DB_URL` (JDBC), `BF_TEST_DB_USER` y `BF_TEST_DB_PASSWORD` con las credenciales de esa base temporal.
