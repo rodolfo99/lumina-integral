@@ -7,7 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl fontconfig
  && useradd -u 10001 -g lumina --no-create-home lumina \
  && mkdir -p /data/rdf /data/repository /data/backups && chown -R 10001:10001 /data
 WORKDIR /app
-COPY dist/lumina-integral.jar /app/app.jar
+# El iniciador de Linux crea el JAR local con permisos privados (0600).
+# En la imagen lo lee el grupo de Lúmina, sin dar escritura al servidor.
+COPY --chown=0:10001 --chmod=0440 dist/lumina-integral.jar /app/app.jar
 USER 10001:10001
+RUN test -s /app/app.jar && test -r /app/app.jar && test ! -w /app/app.jar
 EXPOSE 8080
 ENTRYPOINT ["java","-Djava.awt.headless=true","-XX:MaxRAMPercentage=70","-jar","/app/app.jar"]

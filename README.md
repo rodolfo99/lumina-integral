@@ -47,6 +47,21 @@ En Windows, abre la carpeta del proyecto y ejecuta `iniciar.bat`. Si solo necesi
 
 Para entrar como lector, pulsa **Iniciar sesión**, escribe `rodolfo` en minúsculas y usa la clave inicial de `DEMO_PASSWORD`. En Ubuntu puedes consultarla en privado con `grep '^DEMO_PASSWORD=' .env` desde la carpeta de instalación. Copia solo lo que sigue al signo igual. Al entrar verás las recomendaciones en Consultas. Si cambiaste la contraseña en la aplicación, usa la nueva. Conserva tu archivo `.env` en privado.
 
+## Si el servidor no puede leer el JAR
+
+Si el primer ZIP del OPAC muestra `unhealthy` y el registro contiene `Unable to access jarfile /app/app.jar`, actualiza el proyecto con esta revisión. La imagen nueva asigna al grupo del servidor permiso de lectura sobre el ejecutable y comprueba el acceso durante la construcción, incluso cuando Linux crea el archivo local con permisos `0600`.
+
+Conserva tu carpeta y el archivo oculto `.env`. Si instalaste desde el ZIP del OPAC, puedes copiar solo el `Dockerfile` corregido en la misma carpeta y volver a ejecutar `bash iniciar.sh`. El iniciador reconstruye la imagen. En Windows ejecuta `iniciar.bat`. No hace falta borrar contenedores ni volúmenes.
+
+Para consultar el registro o verificar que el servicio ya responde, ejecuta desde la carpeta del proyecto los siguientes comandos. Ajusta el puerto si cambiaste `PUERTO_WEB`.
+
+```bash
+docker compose logs --tail 60 servidor
+curl -fsS http://localhost:8091/actuator/health/readiness
+```
+
+Cuando el servidor está listo, el campo `status` muestra `UP`. Si aparece un error distinto en el registro, conserva el `.env` y los volúmenes mientras lo diagnosticas.
+
 ## Acceso desde celulares y otras computadoras
 
 Docker publica el portal, los nueve módulos y la API en el puerto **8091** de todas las interfaces de red por defecto. Cualquier equipo que pueda llegar a ese puerto puede abrir el sitio. Los usuarios y permisos siguen vigentes. PostgreSQL y Ollama en Docker se mantienen en la red interna.
