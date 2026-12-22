@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "lumina": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/lumina",
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/estilos.css"],
+            "tsConfig": "tsconfig.json",
+            "outputHashing": "all",
+            "optimization": { "scripts": true, "styles": true, "fonts": false }
+          }
+        },
+        "serve": { "builder": "@angular/build:dev-server", "options": { "buildTarget": "lumina:build" } }
+      }
+    }
+  }
+}

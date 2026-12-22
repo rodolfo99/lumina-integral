@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lúmina Integral · Biblioteca</title>
+<link rel="icon" href="/consultas/marca.svg">
+<link rel="stylesheet" href="portal.css">
+<script defer src="portal.js"></script>
+</head>
+<body>
+<header><div class="fila ancho">
+  <a class="marca" href="/"><img src="/consultas/marca.svg" width="37" alt="">Lúmina <span>Integral</span></a>
+  <div class="cuenta"><span id="nombre"></span><button id="acceso">Iniciar sesión</button></div>
+</div></header>
+<main class="ancho">
+  <section class="destacado">
+    <div class="hero-txt">
+      <div class="etiqueta"><span>✦</span> Consultas</div>
+      <h1>Explora la biblioteca</h1>
+      <p>Busca en el acervo, revisa la disponibilidad y descubre lecturas a partir de tus préstamos.</p>
+      <div class="enlaces"><a class="principal" href="/consultas/">Abrir Lúmina <span>→</span></a><a href="/opac/">Catálogo público <i class="ir" aria-hidden="true"></i></a></div>
+    </div>
+  </section>
+  <div class="titulo"><h2>Gestión bibliotecaria</h2><div class="reloj" id="reloj"></div></div>
+  <nav id="modulos" aria-label="Gestión bibliotecaria"></nav>
+  <noscript>Activa JavaScript para abrir los módulos.</noscript>
+  <footer><span>Lúmina Integral · 1.0.0</span><span>BIBFRAME 2.0 &nbsp; / &nbsp; MARC 21</span></footer>
+</main>
+<dialog id="dialogo" aria-labelledby="titulo-acceso">
+  <form id="autenticar">
+    <button class="cerrar" type="button" aria-label="Cerrar">×</button>
+    <img src="/consultas/marca.svg" width="38" alt="">
+    <h2 id="titulo-acceso">Iniciar sesión</h2>
+    <p id="indicacion">Usa tu cuenta de la biblioteca.</p>
+    <label>Usuario<input type="text" id="usuario" name="username" autocomplete="username" maxlength="80" required autofocus></label>
+    <label>Contraseña<input type="password" id="clave" name="password" autocomplete="current-password" required></label>
+    <p role="alert" id="error"></p>
+    <button type="submit" class="principal">Entrar</button>
+  </form>
+</dialog>
+</body>
+</html>

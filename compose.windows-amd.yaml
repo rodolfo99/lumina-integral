@@ -1,0 +1,7 @@
+# Ollama se ejecuta en Windows. La web y PostgreSQL siguen en Docker Desktop.
+services:
+  servidor:
+    environment:
+      OLLAMA_URL: http://host.docker.internal:${PUERTO_OLLAMA_AMD:-11436}
+      MODO_EN_USO: amd-windows
+      AUTO_DESCARGA: "true"

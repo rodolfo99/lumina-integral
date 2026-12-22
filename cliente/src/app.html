@@ -1,0 +1,643 @@
+@if (datos(); as d) {
+  <header>
+    <button class="marca" (click)="ir('Inicio')" aria-label="Lúmina, inicio">
+      <img src="marca.svg" alt="" />Lúmina
+    </button>
+    <nav aria-label="Biblioteca">
+      @for (s of secciones; track s) {
+        <button [class.actual]="seccion() === s && !consulta().trim()" (click)="ir(s)">
+          {{ s }}
+          @if (s === "Mis préstamos" && activos().length) {
+            <span class="numero">{{ activos().length }}</span>
+          }
+        </button>
+      }
+      <a href="/" class="vinculo-modulos">Módulos</a>
+    </nav>
+    <div class="buscar" role="search">
+      <button
+        class="lupa"
+        aria-label="Buscar"
+        title="Buscar"
+        (click)="consulta().trim() ? buscar(consulta(), semantica()) : entrada.focus()"
+      >
+        <ico n="buscar" />
+      </button>
+      <input
+        #entrada
+        type="text"
+        autocomplete="off"
+        maxlength="200"
+        enterkeyhint="search"
+        aria-label="Buscar título, autor o tema"
+        placeholder="Buscar título, autor o tema"
+        [value]="consulta()"
+        (focus)="abrirHistorial()"
+        (click)="abrirHistorial()"
+        (input)="buscar(entrada.value, false, false)"
+        (keydown.enter)="buscar(entrada.value, semantica())"
+      />
+      @if (consulta()) {
+        <button (click)="limpiar()" aria-label="Limpiar búsqueda"><ico n="cerrar" /></button>
+      } @else if (lector()) {
+        <button
+          class="reloj"
+          aria-label="Búsquedas recientes"
+          title="Búsquedas recientes"
+          [attr.aria-expanded]="historialAbierto()"
+          (click)="historialAbierto() ? cerrarHistorial() : abrirHistorial()"
+        >
+          <ico n="reloj" />
+        </button>
+      }
+      @if (historialAbierto()) {
+        <section class="recientes" aria-label="Historial de búsquedas">
+          <div class="encabezado-busquedas">
+            <strong>Búsquedas recientes</strong>
+            <small>{{ d.busquedas.recientes.length }} de {{ d.busquedas.limite }}</small>
+            <button aria-label="Cerrar historial" (click)="cerrarHistorial()"><ico n="cerrar" /></button>
+          </div>
+          @if (cargandoHistorial()) {
+            <p role="status">Consultando historial…</p>
+          } @else if (errorHistorial()) {
+            <button class="enlace" (click)="abrirHistorial()">Reintentar</button>
+          } @else if (confirmarBorrado()) {
+            <p>
+              Se borrarán las consultas visibles de {{ nombre() }} y se descontarán de «Los más buscados».
+            </p>
+            <div class="confirmacion">
+              <button class="enlace" (click)="confirmarBorrado.set(false)">Cancelar</button>
+              <button class="borrar" [disabled]="ocupado()" (click)="borrarHistorial()">Sí, borrar</button>
+            </div>
+          } @else {
+            @for (b of d.busquedas.recientes; track b.id) {
+              <button class="consulta-guardada" [title]="b.texto" (click)="buscar(b.texto, b.semantica)">
+                <ico [n]="b.semantica ? 'destello' : 'reloj'" />
+                <span>{{ b.texto }}</span>
+                <ico n="siguiente" />
+              </button>
+            } @empty {
+              <p>
+                Las consultas de {{ nombre() }} aparecerán aquí. Pulsa Enter, usa la lupa o abre un resultado
+                para guardar una búsqueda.
+              </p>
+            }
+            @if (d.busquedas.recientes.length) {
+              <button class="limpiar-historial" (click)="confirmarBorrado.set(true)">
+                Borrar historial de {{ nombre() }}
+              </button>
+            }
+          }
+        </section>
+      }
+    </div>
+    <div class="perfil">
+      <button
+        class="elegir"
+        [disabled]="cambiando()"
+        title="Cuenta y módulos"
+        (click)="perfil.set(!perfil())"
+        [attr.aria-expanded]="perfil()"
+        aria-label="Cuenta y módulos"
+      >
+        <span class="avatar" aria-hidden="true" [attr.data-id]="lector()">{{ nombre()[0] }}</span
+        ><b>{{ nombre() }}</b
+        ><ico n="abrir" />
+      </button>
+      @if (perfil()) {
+        <div class="menu">
+          <small>Biblioteca</small>
+          <a href="/">Todos los módulos</a>
+          <a href="/opac/">OPAC · Búsqueda avanzada</a>
+          @if(sesion){<button (click)="salir()">Cerrar sesión</button>}
+          @else{<a href="/?acceso=lector">Iniciar sesión</a>}
+          <button class="ayuda" (click)="ayuda()"><ico n="info" /> Cómo se recomienda</button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <ng-template #caratula let-l let-detalle="detalle">
+    @if (l.portada) {
+      <img [class.tapa]="detalle" [src]="!detalle && l.portada.startsWith('/api/public/portadas/') ? l.portada+'?mini=true' : l.portada" loading="lazy" [alt]="l.titulo" />
+
+    } @else {
+      <span class="tipografica" [class.tapa]="detalle" [style.--tono]="(l.id * 47) % 360">
+        <span>{{ l.titulo }}</span>
+      </span>
+    }
+  </ng-template>
+
+  <ng-template #tarjeta let-id let-tipo="tipo" let-prestamo="prestamo" let-pos="pos">
+    @let l = libro(id);
+    <article class="tarjeta">
+      <button class="abrir" (click)="ver(id, prestamo)" [attr.aria-label]="l.titulo + ' · ' + l.autor">
+        <div class="cubierta">
+          <ng-container [ngTemplateOutlet]="caratula" [ngTemplateOutletContext]="{ $implicit: l }" />
+          @if (tipo === "tendencia" || tipo === "popular") {
+            <span class="puesto">#{{ pos + 1 }}</span>
+          }
+          @if (activo(id)) {
+            <span class="encurso"><ico n="leer" /> En préstamo</span>
+          }
+        </div>
+        <span class="autor">{{ l.autor }}</span>
+        @switch (tipo) {
+          @case ("buscar") {
+            <span class="dato">Afinidad {{ d.busquedas.sugerencias[pos].puntaje | number: "1.3-3" }}</span>
+          }
+          @case ("popular") {
+            @let n = d.busquedas.masBuscados[pos].cantidad;
+            <span class="dato">{{ n === 1 ? "1 búsqueda" : n + " búsquedas" }}</span>
+          }
+          @case ("vista") {
+            <span class="dato">Similitud {{ prestamo.sugerencias[pos].puntaje | number: "1.3-3" }}</span>
+          }
+          @case ("destello") {
+            <span class="dato">Afinidad {{ d.recomendaciones.paraTi[pos].puntaje | number: "1.3-3" }}</span>
+          }
+          @case ("comunidad") {
+            @let n = d.recomendaciones.comunidad[pos].vecinos;
+            <span class="dato">{{ n === 1 ? "1 lector" : n + " lectores" }}</span>
+          }
+          @case ("tendencia") {
+            @let n = d.recomendaciones.populares[pos].prestamos;
+            <span class="dato">{{ n === 1 ? "1 préstamo" : n + " préstamos" }}</span>
+          }
+        }
+      </button>
+      <button
+        class="marcar circulo"
+        [class.guardado]="guardado(id)"
+        [disabled]="ocupado()"
+        (click)="guardar(id)"
+        [attr.aria-label]="(guardado(id) ? 'Quitar de mi lista ' : 'Guardar en mi lista ') + l.titulo"
+        [title]="guardado(id) ? 'Quitar de Mi lista' : 'Guardar en Mi lista'"
+      >
+        <ico [n]="guardado(id) ? 'listo' : 'mas'" />
+      </button>
+    </article>
+  </ng-template>
+
+  <ng-template #botones let-id let-modal="modal">
+    <div class="acciones">
+      <button class="primario" [disabled]="ocupado()" (click)="reservar(id)">
+        <ico n="leer" />{{ activo(id) ? "Ver préstamo" : reservada(id) ? "Cancelar reserva" : lector() ? "Reservar" : "Acceder para reservar" }}
+      </button>
+      @if (!modal) {
+        <button class="secundario" (click)="ver(id)"><ico n="info" />Más información</button>
+      }
+      <button
+        class="circulo anadir"
+        [class.guardado]="guardado(id)"
+        [disabled]="ocupado()"
+        (click)="guardar(id)"
+        [title]="guardado(id) ? 'Quitar de Mi lista' : 'Guardar en Mi lista'"
+        [attr.aria-label]="guardado(id) ? 'Quitar de Mi lista' : 'Guardar en Mi lista'"
+      >
+        <ico [n]="guardado(id) ? 'listo' : 'mas'" />
+      </button>
+    </div>
+  </ng-template>
+
+  <main>
+    @if (error()) {
+      <div class="aviso">{{ error() }} <button (click)="cargar()">Reintentar</button></div>
+    }
+    @if (enInicio()) {
+      @if (destacado(); as l) {
+      <section class="hero" aria-label="Libros destacados">
+        <img class="panorama" [src]="'arte/h' + (l.id<=3 ? l.id : 1) + '.webp'" alt="" fetchpriority="high" />
+        @if(l.portada && !l.portada.startsWith("arte/")){<img class="portada-hero" [src]="l.portada" [alt]="'Portada de '+l.titulo">}
+        <div class="prologo" aria-live="polite">
+          <div class="etiqueta"><ico n="destello" />Libro destacado</div>
+          <h1>{{ l.titulo }}</h1>
+          <div class="meta">
+            <strong>{{ l.autor }}</strong
+            ><span>{{ l.genero }}</span
+            >@if(l.anio){<span>{{l.anio}}</span>}@if(l.paginas){<span>{{l.paginas}} págs.</span>}
+          </div>
+          <p>{{ l.resumen }}</p>
+          <ng-container [ngTemplateOutlet]="botones" [ngTemplateOutletContext]="{ $implicit: l.id }" />
+        </div>
+        @if(destacados().length>1){<div class="paginador">
+          <button class="circulo" aria-label="Anterior destacado" (click)="cambiarPortada(-1)">
+            <ico n="anterior" />
+          </button>
+          @for (id of destacados(); track id) {
+            <button
+              class="punto"
+              [class.encendido]="id === portada()"
+              [attr.aria-label]="'Destacar ' + libro(id).titulo"
+              (click)="portada.set(id)"
+            ></button>
+          }
+          <button class="circulo" aria-label="Siguiente destacado" (click)="cambiarPortada(1)">
+            <ico n="siguiente" />
+          </button>
+        </div>}
+      </section>
+      } @else {
+        <section class="pagina"><h1>Catálogo sin publicaciones</h1>
+        <p>Las obras que se publiquen en Análisis aparecerán aquí.</p><a href="/">Volver a los módulos</a></section>
+      }
+      <div class="estantes" [attr.aria-busy]="cambiando()">
+        <p class="solo-voz" role="status">
+          {{ cambiando() ? "Cambiando de usuario" : "Recomendaciones de " + nombre() }}
+        </p>
+        @for (bloque of bloques(); track bloque.clave) {
+          @if (bloque.fila; as f) {
+            <section class="fila" [class.por-prestamo]="f.porPrestamo">
+              <div class="cabecera">
+                <h2 #tituloFila [attr.tabindex]="f.porPrestamo ? -1 : null">
+                  <ico [n]="f.icono" />{{ f.nombre }}
+                </h2>
+                <div class="controles">
+                  @if (!f.porPrestamo) {
+                    <button class="enlace" (click)="mostrarFila(f)">Ver todo</button>
+                  }
+                  @if (f.ids.length > 3) {
+                    <button
+                      class="circulo"
+                      [attr.aria-label]="'Retroceder en ' + f.nombre"
+                      (click)="desplazar(banda, -1)"
+                    >
+                      <ico n="anterior" />
+                    </button>
+                    <button
+                      class="circulo"
+                      [attr.aria-label]="'Avanzar en ' + f.nombre"
+                      (click)="desplazar(banda, 1)"
+                    >
+                      <ico n="siguiente" />
+                    </button>
+                  }
+                </div>
+              </div>
+              <p class="nota nota-inicial">{{ f.descripcion }}</p>
+              <div class="banda" #banda>
+                @for (id of f.ids.slice(0, 12); track id; let pos = $index) {
+                  <ng-container
+                    [ngTemplateOutlet]="tarjeta"
+                    [ngTemplateOutletContext]="{
+                      $implicit: id,
+                      tipo: f.icono,
+                      prestamo: f.porPrestamo,
+                      pos: pos,
+                    }"
+                  />
+                }
+              </div>
+            </section>
+          } @else {
+            @if (errorFila()) {
+              <div class="aviso">
+                No pudimos consultar esta sección. <button (click)="siguienteFila()">Reintentar</button>
+              </div>
+            } @else {
+              <div #proxima class="proxima" role="status">
+                @if (cargandoFilas()) {
+                  Consultando recomendaciones…
+                }
+              </div>
+            }
+          }
+        } @empty {
+          @if (!pendientes().length) {
+            <div class="vacio">
+              Aún no hay préstamos en la biblioteca. Elige un libro en Explorar para empezar.
+            </div>
+          }
+        }
+        @let prestamos = filasPrestamo();
+        @if (prestamos.total > pasoPrestamos && !pendientes().includes("vista")) {
+          <div class="mas-prestamos">
+            <span id="avance-prestamos" role="status" aria-atomic="true">
+              {{ prestamos.visibles.length }} de {{ prestamos.total }} filas
+            </span>
+            <button
+              class="secundario"
+              [class.reducir]="!prestamos.hayMas"
+              aria-describedby="avance-prestamos"
+              [disabled]="cargandoFilas() || !!pendientes().length"
+              (click)="alternarPrestamos()"
+            >
+              {{ prestamos.hayMas ? "Mostrar más" : "Mostrar menos" }}
+              <ico n="abrir" />
+            </button>
+          </div>
+        }
+      </div>
+    } @else if (seccion() === "Mis préstamos" && !consulta().trim()) {
+      <section class="pagina">
+        <h1>Mis préstamos</h1>
+        @if(reservas().length){
+          <h2>Reservas pendientes</h2>
+          @for(r of reservas();track r.id){
+            <div class="reserva"><button (click)="ver(r.libro)">{{r.titulo}}</button>
+            <button class="secundario" (click)="reservar(r.libro)">Cancelar reserva</button></div>
+          }
+        }
+        <div class="pestanas">
+          <button [class.elegida]="!modoHistorial()" (click)="verHistorial(false)">
+            Activos ({{ activos().length }})
+          </button>
+          <button [class.elegida]="modoHistorial()" (click)="verHistorial(true)">
+            Historial ({{ d.cuenta.movimientos }})
+          </button>
+        </div>
+        <p class="nota">Tus préstamos activos y devueltos ayudan a personalizar tus recomendaciones.</p>
+        <div class="movimientos">
+          @for (p of d.prestamos; track p.id) {
+            @let l = libro(p.libro);
+            <article class="movimiento">
+              <button (click)="ver(l.id)">
+                <ng-container [ngTemplateOutlet]="caratula" [ngTemplateOutletContext]="{ $implicit: l }" />
+              </button>
+              <div>
+                <small>{{ l.genero }}</small>
+                <h3>
+                  <button (click)="ver(l.id)">{{ l.titulo }}</button>
+                </h3>
+                <p>{{ l.autor }}</p>
+                <p>
+                  Préstamo del {{ fecha(p.inicio) }}
+                  @if (p.devolucion) {
+                    · Devuelto el {{ fecha(p.devolucion) }}
+                  }
+                </p>
+              </div>
+              @if (!p.devolucion) {
+                <span class="nota">Devolución en mostrador</span>
+              }
+            </article>
+          } @empty {
+            <div class="vacio">
+              @if (cargandoPagina()) {
+                Consultando préstamos…
+              } @else {
+                Todavía no hay préstamos en esta sección.<button class="primario" (click)="ir('Explorar')">
+                  Explorar libros
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (hayPagina()) {
+          <div class="mas-prestamos">
+            <button class="secundario" [disabled]="cargandoPagina()" (click)="cargarPagina()">
+              Mostrar más préstamos
+            </button>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="pagina">
+        @if (fila()) {
+          <button class="enlace volver" (click)="ir('Inicio')"><ico n="volver" />Volver al inicio</button>
+        }
+        <h1>
+          {{
+            consulta().trim() ? "Resultados para “" + consulta().trim() + "”" : (fila()?.nombre ?? seccion())
+          }}
+        </h1>
+        @if (fila(); as f) {
+          <p class="nota">{{ f.descripcion }}</p>
+        }
+        @if (consulta().trim()) {
+          <div class="pestanas">
+            <button [class.elegida]="!semantica()" (click)="buscar(consulta(), false)">Por palabras</button>
+            <button [class.elegida]="semantica()" (click)="buscar(consulta(), true)">
+              <ico n="destello" />Por significado
+            </button>
+          </div>
+          @if (!buscando() && resultados()?.idBusqueda) {
+            <p class="registro guardada" role="status">
+              <ico n="listo" /> Búsqueda guardada en el historial de {{ nombre() }}.
+            </p>
+          } @else if (!buscando() && !resultados()?.aviso) {
+            <p class="registro">Pulsa Enter, usa la lupa o abre un resultado para guardar esta búsqueda.</p>
+          }
+          @if (resultados()?.aviso) {
+            <p class="nota">{{ resultados()?.aviso }}</p>
+          }
+          @if (semantica()) {
+            <p class="nota">
+              Los títulos más cercanos al significado de tu búsqueda, ordenados por similitud con Ollama.
+            </p>
+          }
+        }
+        @if ((seccion() === "Explorar" || consulta().trim()) && !fila()) {
+          <div class="filtros" aria-label="Géneros">
+            @for (g of generos(); track g) {
+              <button [class.elegida]="genero() === g" [disabled]="buscando()" (click)="cambiarGenero(g)">
+                {{ g }}
+              </button>
+            }
+          </div>
+        }
+        @if (buscando()) {
+          <div class="vacio" role="status">Buscando libros…</div>
+        } @else if (seleccion().length) {
+          <div class="grid">
+            @for (id of seleccion(); track id; let pos = $index) {
+              <ng-container
+                [ngTemplateOutlet]="tarjeta"
+                [ngTemplateOutletContext]="{ $implicit: id, tipo: fila()?.icono, pos: pos }"
+              />
+            }
+          </div>
+          @if (hayPagina()) {
+            <div class="mas-prestamos">
+              <button class="secundario" [disabled]="cargandoPagina()" (click)="cargarPagina()">
+                Mostrar más libros
+              </button>
+            </div>
+          }
+        } @else if (cargandoPagina()) {
+          <div class="vacio" role="status">Consultando libros…</div>
+        } @else {
+          <div class="vacio">
+            {{
+              seccion() === "Mi lista" && !consulta().trim()
+                ? "Tu lista está vacía. Usa el botón + de una portada para guardar un libro."
+                : "No encontramos títulos. Prueba otro tema o cambia el filtro."
+            }}
+            <button class="primario" (click)="ir('Explorar')">Explorar todo</button>
+          </div>
+        }
+      </section>
+    }
+  </main>
+  <footer>
+    <span><a href="/">Lúmina Integral · Módulos</a> · {{zona()}}</span>
+    <button (click)="ayuda()">
+      <span class="led" [class.ok]="motor()?.fase === 'listo'"></span>
+      @if (motor()?.fase === "listo") {
+        Ollama conectado
+      } @else if(motor()?.fase==='opcional'){Recomendaciones · TF-IDF} @else {
+        Ollama · {{ motor()?.fase }}
+      }
+      <ico n="info" />
+    </button>
+  </footer>
+  <dialog
+    #dialogo
+    (click)="$event.target === dialogo ? cerrar() : null"
+    (close)="ficha.set(null)"
+    aria-labelledby="titulo-dialogo"
+  >
+    <div class="dialogo">
+      <button class="circulo cerrar" (click)="cerrar()" aria-label="Cerrar" autofocus>
+        <ico n="cerrar" />
+      </button>
+      @if (ficha(); as l) {
+        <div class="detalle">
+          <ng-container
+            [ngTemplateOutlet]="caratula"
+            [ngTemplateOutletContext]="{ $implicit: l, detalle: true }"
+          />
+          <div>
+            <small>{{l.genero}} @if(l.anio){ · {{l.anio}} } @if(l.paginas){ · {{l.paginas}} págs. }</small>
+            <h2 id="titulo-dialogo">{{ l.titulo }}</h2>
+            <strong>{{ l.autor }}</strong>
+            <p>{{ l.resumen }}</p>
+            <p class="existencias">{{l.disponibles===1 ? '1 ejemplar disponible' : l.disponibles+' ejemplares disponibles'}}
+            · <a [href]="'/opac/?obra='+l.obra">Ver ediciones y ubicación</a></p>
+            <ng-container
+              [ngTemplateOutlet]="botones"
+              [ngTemplateOutletContext]="{ $implicit: l.id, modal: true }"
+            />
+          </div>
+        </div>
+        @if (recomendacion(); as r) {
+          <details>
+            <summary><ico n="destello" />¿Por qué este libro?<ico n="abrir" /></summary>
+            @if (r.busqueda; as b) {
+              <p>
+                <b>Según tus búsquedas.</b> Su afinidad con los libros encontrados en tus consultas recientes
+                es {{ b.puntaje | number: "1.3-3" }}. Usamos
+                {{ r.metodoBusqueda === "embeddings" ? "vectores de Ollama" : "palabras clave (TF-IDF)" }}.
+              </p>
+            }
+            @if (r.buscado; as b) {
+              <p>
+                <b>Los más buscados.</b> Ocupa el puesto {{ r.ranking }} con
+                {{ b.cantidad === 1 ? "una búsqueda" : b.cantidad + " búsquedas" }} en la biblioteca.
+              </p>
+            }
+            @if (r.motivo; as motivo) {
+              <p>
+                <b>Porque viste «{{ motivo.titulo }}».</b> La similitud de este libro con el que pediste
+                prestado es {{ motivo.puntaje | number: "1.3-3" }} según el contenido de ambas fichas.
+              </p>
+            }
+            @if (r.propia; as propia) {
+              <p>
+                <b>Para ti.</b> Comparamos el contenido de este libro con el promedio de tus títulos prestados
+                mediante {{ r.metodo === "embeddings" ? "vectores de Ollama" : "palabras clave (TF-IDF)" }}.
+              </p>
+              <div class="puntuaciones">
+                <span>Similitud del coseno</span
+                ><meter aria-label="Similitud del coseno" min="0" max="1" [value]="propia.puntaje"></meter>
+                <b>{{ propia.puntaje | number: "1.3-3" }}</b>
+              </div>
+            }
+            @if (r.comunidad; as c) {
+              <p>
+                <b>Lectores con gustos similares.</b>
+                {{
+                  c.vecinos === 1
+                    ? "Un lector con préstamos en común pidió este libro."
+                    : c.vecinos + " lectores con préstamos en común pidieron este libro."
+                }}
+                Sus votos suman {{ c.votos | number: "1.3-3" }} al ponderarlos por similitud.
+              </p>
+            }
+            @if (r.popular; as x) {
+              <p>
+                <b>Los más prestados.</b> Ocupa el puesto {{ r.puesto }} de la biblioteca con
+                {{ x.prestamos === 1 ? "un préstamo registrado" : x.prestamos + " préstamos registrados" }}.
+              </p>
+            }
+          </details>
+        }
+        @if (afines().length) {
+          <h3>Libros similares</h3>
+          <div class="mini">
+            @for (id of afines().slice(0, 6); track id) {
+              <button (click)="ver(id)" [title]="libro(id).titulo">
+                <ng-container [ngTemplateOutlet]="caratula" [ngTemplateOutletContext]="{ $implicit: libro(id) }" />
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        <div class="explica">
+          <small>Motor de recomendaciones</small>
+          <h2 id="titulo-dialogo">Cómo elegimos tus libros</h2>
+          <p>
+            Cada fila se ordena por separado. Un mismo libro puede aparecer en varias por motivos distintos.
+          </p>
+          <h3>Para ti</h3>
+          <p>
+            Usamos solo los títulos que has pedido prestados, incluidos los que devolviste. Cada título cuenta
+            una vez. Comparamos el promedio de sus vectores con los libros candidatos mediante la similitud del
+            coseno. Si los vectores de Ollama aún no están listos, usamos las palabras de las fichas (TF-IDF).
+          </p>
+          <h3>Lectores con gustos similares</h3>
+          <p>
+            Buscamos lectores que pidieron algunos de los mismos libros que tú. Cuanto más se parecen sus
+            historiales al tuyo, más pesa su voto por cada libro. En ambas filas omitimos los títulos que ya
+            pediste.
+          </p>
+          <h3>Los más prestados</h3>
+          <p>
+            Mostramos hasta diez títulos de toda la biblioteca. Cada préstamo cuenta, incluidas las veces que
+            se vuelve a pedir un libro. Verás esta fila aunque todavía no tengas historial.
+          </p>
+          <h3>Según tus búsquedas</h3>
+          <p>
+            Usamos las últimas {{ d.busquedas.limite }} búsquedas del perfil. Al superar el límite, se elimina
+            la más antigua. Usamos el título identificado o el resultado que abriste. Si la consulta es amplia
+            y no eliges, usamos el primer resultado. Buscamos libros similares y omitimos los de referencia y
+            los que ya pediste.
+          </p>
+          <h3>Los más buscados</h3>
+          <p>
+            Cada búsqueda confirmada cuenta para un solo libro cuando hay un título exacto, un único resultado
+            o eliges uno. De las búsquedas que superan el límite solo queda el conteo por libro. El reloj del
+            buscador permite consultar, repetir y borrar el historial del perfil.
+          </p>
+          <h3>Porque viste…</h3>
+          <p>
+            Empezamos con los dos préstamos más recientes que tienen sugerencias. Cada vez que pulses
+            <b>Mostrar más</b> verás hasta dos filas nuevas. Al llegar al final, <b>Mostrar menos</b>
+            vuelve a las dos primeras. Incluimos los préstamos devueltos y omitimos de las sugerencias los
+            títulos que ya pediste.
+          </p>
+          <p>Las búsquedas y los guardados dejan intactas las filas basadas en préstamos.</p>
+          @if (motor(); as m) {
+            <div class="estado">
+              <b>Ollama · {{ m.fase }}</b
+              ><br />{{ m.modelo }} · {{ m.listos }} de {{ m.total }} libros · {{ m.dimensiones }} dimensiones
+            </div>
+          }
+        </div>
+      }
+      @if (mensaje()) {
+        <div class="toast" role="status">{{ mensaje() }}</div>
+      }
+    </div>
+  </dialog>
+  @if (mensaje() && !dialogo.open) {
+    <div class="toast" role="status">{{ mensaje() }}</div>
+  }
+} @else {
+  <div class="vacio inicial">
+    <img src="marca.svg" alt="Lúmina" />{{ error() || "Preparando tu biblioteca…" }}
+    @if (error()) {
+      <button class="primario" (click)="cargar()">Reintentar</button>
+    }
+  </div>
+}

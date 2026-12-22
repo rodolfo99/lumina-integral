@@ -1,0 +1,11 @@
+# El iniciador comprueba fabricante y permisos antes de exponer el nodo Radeon.
+services:
+  ollama:
+    image: ollama/ollama:0.40.25-rocm
+    devices:
+      - /dev/kfd:/dev/kfd
+      - "${LUMINA_RENDER:?Selecciona la Radeon con iniciar.sh amd}:${LUMINA_RENDER}"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: "void"
+      CUDA_VISIBLE_DEVICES: "-1"
+      OLLAMA_VULKAN: "0"

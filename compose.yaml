@@ -1,0 +1,71 @@
+name: lumina-integral
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumina
+      POSTGRES_DB: lumina
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Ejecuta iniciar.sh o iniciar.bat}
+    volumes:
+      - acervo:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lumina -d lumina"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+  servidor:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      DB_USER: lumina
+      DB_URL: jdbc:postgresql://db:5432/lumina
+      DB_PASSWORD: ${DB_PASSWORD:?Ejecuta el iniciador}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Ejecuta el iniciador}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_DATA: ${DEMO_DATA:-true}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Mexico_City}
+      TZ: ${APP_TIMEZONE:-America/Mexico_City}
+      BASE_URI: ${BASE_URI:-http://localhost:8091/api/public/resources/}
+      RDF_DIRECTORY: /data/rdf
+      REPOSITORY_DIRECTORY: /data/repository
+      BACKUP_DIRECTORY: /data/backups
+      BACKUP_CRON: ${BACKUP_CRON:--}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      MODO_EN_USO: ${MODO_EN_USO:-base}
+      MODO_SOLICITADO: ${MODO_SOLICITADO:-base}
+      MODELO: ${MODELO:-qwen3-embedding:0.6b}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      AUTO_DESCARGA: ${AUTO_DESCARGA:-false}
+    ports:
+      - "127.0.0.1:${PUERTO_WEB:-8091}:8080"
+    volumes:
+      - archivos:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 4s
+      start_period: 90s
+      retries: 20
+  ollama:
+    image: ollama/ollama:0.40.25
+    profiles: ["ia"]
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 10m
+    volumes:
+      - modelos:/root/.ollama
+volumes:
+  acervo:
+  archivos:
+  modelos:

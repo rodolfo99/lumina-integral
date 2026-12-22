@@ -1,0 +1,8 @@
+# El manifiesto SHA-256 valida el contenido exacto en todas las plataformas.
+* -text
+distribucion/*.jar.* binary
+*.jar binary
+*.jpg binary
+*.webp binary
+*.marc binary
+*.iso binary

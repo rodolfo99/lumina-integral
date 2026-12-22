@@ -1,0 +1,61 @@
+# Verificación de Lúmina Integral 1.0.0
+
+Las pruebas que importan, prestan o modifican fichas requieren una base **desechable**. El archivo ZIP solo incluye los datos para inicializar el sistema. No incluye las bases de datos que se usaron para probarlo.
+
+## Pruebas realizadas
+
+| Área | Comprobación |
+|---|---|
+| Construcción | Instalación con ambos archivos de bloqueo de npm, compilación de los nueve módulos, portal, compilación limpia con Maven y arranque del JAR |
+| Servicio | Java 21, PostgreSQL 17 y pgvector en Linux. Estado de disponibilidad HTTP y carga de datos verificados |
+| Servidor | 26 pruebas Java de recomendaciones, cubiertas, catálogo, permisos, transacciones y circulación |
+| Regresión funcional | 60 comprobaciones de los tres guiones de aceptación HTTP en `scripts/` |
+| Portadas | Carga, vista previa, reemplazo, retiro, rechazo de imagen no válida, revisión en conflicto y ocultación de borradores |
+| Circulación | Reservas por lector, denegación a otro lector, descuento de existencias, cálculo de vencimientos, devolución y consulta de historial |
+| Zona horaria | Diferencia de fecha entre Pacific/Honolulu y Pacific/Kiritimati. Reportes, hora local de reserva y persistencia tras reinicio con America/Tijuana |
+| Intercambio | Lectura con pymarc de MARC 21 binario y MARCXML, validación de campos adicionales y comparación de los tres grafos RDF con RDFLib |
+| Corrección | Muestra original de Marc2BF y lote ficticio de dos fichas, con y sin BOM, UTF-16LE/BE, UTF-8, signos literales y subcampos. Se rechazaron entradas dañadas y se comprobó la reversión de un lote incompleto |
+| Navegador | Chromium con huso de Tokio. Entrada a todos los módulos, descarga e importación de la copia corregida, portada desde Análisis en Consultas y OPAC, configuración, perfil de lector y reserva |
+| Persistencia y respaldo | Reinicio sin duplicar la demo, inicio con la demo desactivada, respaldo desde la API y restauración de PostgreSQL en otra base con 32 obras, 22 lectores y 143 préstamos |
+| Procesamiento | Cambio y persistencia de la preferencia desde Administración. Diez respuestas simuladas de Ollama para distinguir GPU, CPU, modelo equivocado, respuesta incompleta y memoria ausente |
+| Distribución | Compose v2.39.4 validó los archivos para CPU, AMD con ROCm y Vulkan, AMD nativo en Windows, básico y NVIDIA. Los iniciadores Bash y PowerShell se probaron en Linux con las operaciones de arranque de Docker simuladas y la validación de configuración real |
+
+Se ejecutaron Java y PostgreSQL directamente. Quedan sin prueba de ejecución el despliegue en contenedores, Windows, la descarga y el cálculo con Ollama o GPU y el envío real de correo SMTP. La prueba de corrección usó muestras de intercambio. No se utilizó una base institucional real.
+
+## Repetir las pruebas de servidor
+
+Desde la raíz, con JDK 21 y Maven 3.9, ejecuta `mvn -f backend/pom.xml test`. La integración crea un PostgreSQL temporal mediante Testcontainers si Docker está disponible. Para usar una base externa vacía con pgvector instalado configura `BF_TEST_DB_URL` (JDBC), `BF_TEST_DB_USER` y `BF_TEST_DB_PASSWORD` con las credenciales de esa base temporal.
+
+## Repetir la aceptación HTTP
+
+Usa una instalación nueva de pruebas con los datos de demostración. Ejecuta los comandos en Bash desde la carpeta descomprimida. Lee las claves solo de un archivo generado localmente y sin modificar. Las pruebas cambian datos. No las ejecutes en la instalación que deseas conservar.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r pruebas/requirements.txt
+export ADMIN_PASSWORD="$(sed -n 's/^ADMIN_PASSWORD=//p' .env)"
+export DEMO_PASSWORD="$(sed -n 's/^DEMO_PASSWORD=//p' .env)"
+export BF_URL=http://127.0.0.1:8091
+LUMINA_PRUEBAS=1 python pruebas/integral.py
+```
+
+En una instalación de pruebas independiente puedes ejecutar, con las mismas variables de entorno, `python scripts/smoke.py`, `python scripts/smoke_marc.py` y `python scripts/smoke_v2.py`. Para repetir la prueba de los datos iniciales vuelve a usar una base limpia.
+
+## Probar la reparación sin guardar datos
+
+Usa la pantalla de **Análisis → Importar MARC 21**. Marca las opciones de corrección y conversión de marcadores. Pulsa **Corregir y revisar** y luego **Descargar .mrc corregido**.
+
+| Archivo de `pruebas/` | Resultado esperado |
+|---|---|
+| `catalogo-utf16-caret.marc` | Muestra original de Marc2BF. Una ficha con 001 igual a 123 y 245 $a igual a Titulo |
+| `siabuc9-simulado.iso` | Dos fichas, ocho sustituciones. Títulos «Colima y sus volcanes» y «La región del Pacífico». Se conserva el 999 local |
+
+Si pulsas **Limpiar** antes de importar, el catálogo no cambia. La vista previa se descarta al salir de la pestaña de importación.
+
+
+## Comprobar la selección del dispositivo
+
+Con el JAR incluido, Java 21 y Python 3 ejecuta `python3 pruebas/dispositivo.py` desde la raíz. La prueba inicia un servicio HTTP temporal sobre la interfaz local y comprueba el diagnóstico del JAR. El comando `bash pruebas/contadores.sh` prueba la suma de tiempos de gráficos y cómputo de AMD con una muestra sintética, incluidos descriptores duplicados.
+
+Estas pruebas verifican la lógica con datos simulados. Para medir una Radeon física, sigue la [guía de procesamiento](PROCESAMIENTO.md). La validación de Compose y los ensayos de los iniciadores no demuestran que exista aceleración en el equipo de destino.
