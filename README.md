@@ -169,7 +169,7 @@ El volumen `acervo` contiene PostgreSQL, con las imágenes de ficha, los registr
 
 ## Código, alcance y pruebas
 
-Para reconstruir instala JDK 21, Maven 3.9 y Node.js 24 con npm. Ejecuta `bash compilar.sh` o `compilar.bat`. El script usa las dependencias fijadas en ambos archivos de bloqueo, compila los módulos, reúne la web y crea `dist/lumina-integral.jar`. Vuelve a ejecutar el iniciador para incorporar el JAR. Las pruebas se ejecutan por separado.
+El servidor en Docker utiliza Eclipse Temurin 25 LTS (Java 25). El JAR de `distribucion/` se conserva de la compilación anterior con Java 21; Java 25 puede ejecutar ese bytecode. Para reconstruir con Java 25 instala JDK 25, Maven 3.9 y Node.js 24 con npm. Ejecuta `bash compilar.sh` o `compilar.bat`. El script usa las dependencias fijadas en ambos archivos de bloqueo, compila los módulos, reúne la web y crea `dist/lumina-integral.jar`. Vuelve a ejecutar el iniciador para incorporar el JAR. Las pruebas se ejecutan por separado.
 
 - [Módulos, arquitectura y límites](docs/MODULOS.md)
 - [Perfil de intercambio MARC 21 y BIBFRAME](docs/INTERCAMBIO-2.1.md)
