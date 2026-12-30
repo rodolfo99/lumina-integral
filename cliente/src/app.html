@@ -209,6 +209,18 @@
     </div>
   </ng-template>
 
+  <ng-template #continuacion>
+    @if (errorPagina(); as fallo) {
+      <div class="aviso" role="status">
+        No se pudo cargar la página. <button (click)="cargarPagina(fallo.mas)">Reintentar</button>
+      </div>
+    } @else if (cargandoPagina()) {
+      <div class="mas-prestamos" role="status"><span>Cargando más resultados…</span></div>
+    } @else if (hayPagina() && !buscando()) {
+      <div #continuar class="proxima" aria-hidden="true"></div>
+    }
+  </ng-template>
+
   <main>
     @if (error()) {
       <div class="aviso">{{ error() }} <button (click)="cargar()">Reintentar</button></div>
@@ -258,7 +270,7 @@
           @if (bloque.fila; as f) {
             <section class="fila" [class.por-prestamo]="f.porPrestamo">
               <div class="cabecera">
-                <h2 #tituloFila [attr.tabindex]="f.porPrestamo ? -1 : null">
+                <h2>
                   <ico [n]="f.icono" />{{ f.nombre }}
                 </h2>
                 <div class="controles">
@@ -319,22 +331,21 @@
           }
         }
         @let prestamos = filasPrestamo();
-        @if (prestamos.total > pasoPrestamos && !pendientes().includes("vista")) {
+        @if (prestamos.total > pasoPrestamos && !pendientes().length) {
           <div class="mas-prestamos">
             <span id="avance-prestamos" role="status" aria-atomic="true">
               {{ prestamos.visibles.length }} de {{ prestamos.total }} filas
             </span>
-            <button
-              class="secundario"
-              [class.reducir]="!prestamos.hayMas"
-              aria-describedby="avance-prestamos"
-              [disabled]="cargandoFilas() || !!pendientes().length"
-              (click)="alternarPrestamos()"
-            >
-              {{ prestamos.hayMas ? "Mostrar más" : "Mostrar menos" }}
-              <ico n="abrir" />
-            </button>
+            @if (errorMasPrestamos()) {
+              <span role="status">No se pudieron cargar más recomendaciones.</span>
+              <button class="secundario" (click)="cargarMasPrestamos()">Reintentar</button>
+            } @else if (cargandoFilas()) {
+              <span role="status">Cargando recomendaciones…</span>
+            }
           </div>
+          @if (prestamos.hayMas && !errorMasPrestamos() && !cargandoFilas()) {
+            <div #continuar class="proxima" aria-hidden="true"></div>
+          }
         }
       </div>
     } @else if (seccion() === "Mis préstamos" && !consulta().trim()) {
@@ -384,7 +395,7 @@
             <div class="vacio">
               @if (cargandoPagina()) {
                 Consultando préstamos…
-              } @else {
+              } @else if (!errorPagina()) {
                 Todavía no hay préstamos en esta sección.<button class="primario" (click)="ir('Explorar')">
                   Explorar libros
                 </button>
@@ -392,13 +403,7 @@
             </div>
           }
         </div>
-        @if (hayPagina()) {
-          <div class="mas-prestamos">
-            <button class="secundario" [disabled]="cargandoPagina()" (click)="cargarPagina()">
-              Mostrar más préstamos
-            </button>
-          </div>
-        }
+        <ng-container [ngTemplateOutlet]="continuacion" />
       </section>
     } @else {
       <section class="pagina">
@@ -456,16 +461,9 @@
               />
             }
           </div>
-          @if (hayPagina()) {
-            <div class="mas-prestamos">
-              <button class="secundario" [disabled]="cargandoPagina()" (click)="cargarPagina()">
-                Mostrar más libros
-              </button>
-            </div>
-          }
         } @else if (cargandoPagina()) {
           <div class="vacio" role="status">Consultando libros…</div>
-        } @else {
+        } @else if (!errorPagina() && !hayPagina()) {
           <div class="vacio">
             {{
               seccion() === "Mi lista" && !consulta().trim()
@@ -475,6 +473,7 @@
             <button class="primario" (click)="ir('Explorar')">Explorar todo</button>
           </div>
         }
+        <ng-container [ngTemplateOutlet]="continuacion" />
       </section>
     }
   </main>
@@ -620,9 +619,9 @@
           </p>
           <h3>Porque viste…</h3>
           <p>
-            Empezamos con los dos préstamos más recientes que tienen sugerencias. Cada vez que pulses
-            <b>Mostrar más</b> verás hasta dos filas nuevas. Al llegar al final, <b>Mostrar menos</b>
-            vuelve a las dos primeras. Incluimos los préstamos devueltos y omitimos de las sugerencias los
+            Empezamos con los dos préstamos más recientes que tienen sugerencias. Al desplazarte hacia el final,
+            se cargan automáticamente hasta dos filas nuevas, sin perder las que ya viste.
+            Incluimos los préstamos devueltos y omitimos de las sugerencias los
             títulos que ya pediste.
           </p>
           <p>Las búsquedas y los guardados dejan intactas las filas basadas en préstamos.</p>

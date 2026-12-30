@@ -49,6 +49,8 @@ Para entrar como lector, pulsa **Iniciar sesión**, escribe `rodolfo` en minúsc
 
 ## Tu cuenta en Lúmina
 
+En Consultas, Explorar, los resultados de búsqueda, **Ver todo**, Mi lista, Mis préstamos y las filas de recomendaciones por préstamo cargan la siguiente página automáticamente al acercarte al final. Si una petición falla, aparece un botón para reintentar. La búsqueda por significado conserva el límite de su API.
+
 En [Consultas](http://localhost:8091/consultas/), abre el menú de la esquina superior derecha. Al entrar con `admin` se muestra **Administrador** y, en pantallas pequeñas, **Admin**. El menú identifica la cuenta con su nombre de usuario y ofrece acceso directo a **Administración** solo si cuenta con ese permiso. El catálogo público se mantiene independiente.
 
 Puedes entrar como administrador sin matrícula. Para utilizar reservas, historial y listas personales, registra tu propia matrícula en Préstamos y vincúlala a tu cuenta desde **Administración → Usuarios y permisos**.
