@@ -82,8 +82,6 @@ export class App implements OnDestroy {
   @ViewChild("dialogo") dialogo?: ElementRef<HTMLDialogElement>;
   private readonly injector = inject(Injector);
   private readonly bandas = viewChildren<ElementRef<HTMLElement>>("banda");
-  private readonly titulosFila =
-    viewChildren<ElementRef<HTMLElement>>("tituloFila");
   readonly secciones: Seccion[] = [
     "Inicio",
     "Explorar",
@@ -133,7 +131,7 @@ export class App implements OnDestroy {
     return {
       visibles,
       total: this.totalFilas(),
-      hayMas: visibles.length < this.totalFilas(),
+      hayMas: this.cursor !== null && visibles.length < this.totalFilas(),
     };
   });
   private readonly desdePrestamo = signal<PorPrestamo | null>(null);
@@ -267,6 +265,8 @@ export class App implements OnDestroy {
         : this.masRejilla();
   });
   readonly cargandoPagina = signal(false);
+  readonly errorPagina = signal<{ mas: boolean } | null>(null);
+  readonly errorMasPrestamos = signal(false);
   readonly cargandoHistorial = signal(false);
   readonly errorHistorial = signal(false);
   readonly cargandoFilas = signal(false);
@@ -301,6 +301,7 @@ export class App implements OnDestroy {
     return bloques;
   });
   private observador?: IntersectionObserver;
+  private observadorContinuacion?: IntersectionObserver;
   private carga = 0;
   private ronda = 0;
   private pagina = 0;
@@ -321,6 +322,7 @@ export class App implements OnDestroy {
     clearTimeout(this.notificacion);
     this.controlador?.abort();
     this.observador?.disconnect();
+    this.observadorContinuacion?.disconnect();
   }
   private recordar(libros: Tarjeta[]) {
     for (const l of libros) this.porId.set(l.id, l);
@@ -422,9 +424,30 @@ export class App implements OnDestroy {
     );
     this.observador.observe(ref.nativeElement);
   }
+  // El marcador desaparece durante una petición, al fallar o al agotar los resultados.
+  // Al recrearse después de renderizar una página, vuelve a comprobar la distancia.
+  @ViewChild("continuar") set continuar(ref: ElementRef<HTMLElement> | undefined) {
+    this.observadorContinuacion?.disconnect();
+    this.observadorContinuacion = undefined;
+    if (!ref) return;
+    const observador = new IntersectionObserver(
+      (entries) => {
+        if (this.observadorContinuacion !== observador || !entries.some((e) => e.isIntersecting)) return;
+        if (this.enInicio()) {
+          if (!this.errorMasPrestamos()) void this.cargarMasPrestamos();
+        } else if (!this.errorPagina() && !this.buscando()) {
+          void this.cargarPagina();
+        }
+      },
+      { rootMargin: "400px 0px" },
+    );
+    this.observadorContinuacion = observador;
+    observador.observe(ref.nativeElement);
+  }
   private programar(tipos: Tipo[]) {
     ++this.ronda;
     this.errorFila.set(false);
+    if (tipos.includes("vista")) this.errorMasPrestamos.set(false);
     this.cargandoFilas.set(false);
     const todos = new Set([...tipos, ...this.pendientes()]);
     const conPrestamos = !!this.datos()?.cuenta.movimientos;
@@ -451,7 +474,7 @@ export class App implements OnDestroy {
       if (ronda === this.ronda) this.cargandoFilas.set(false);
     }
   }
-  private async pedirFila(tipo: Tipo, mas: boolean) {
+  private async pedirFila(tipo: Tipo, mas: boolean, pagina?: number) {
     const actual = this.datos()!;
     const ronda = this.ronda;
     const r = actual.recomendaciones;
@@ -475,7 +498,7 @@ export class App implements OnDestroy {
           metodo: p.metodo,
         };
         libros = p.libros;
-        hayMas = p.hayMas;
+        hayMas = p.hayMas && p.items.length > 0;
         break;
       }
       case "comunidad": {
@@ -484,7 +507,7 @@ export class App implements OnDestroy {
         );
         rec = { comunidad: mas ? [...r.comunidad, ...p.items] : p.items };
         libros = p.libros;
-        hayMas = p.hayMas;
+        hayMas = p.hayMas && p.items.length > 0;
         break;
       }
       case "tendencia": {
@@ -527,7 +550,7 @@ export class App implements OnDestroy {
         break;
       }
     }
-    if (ronda !== this.ronda) return;
+    if (ronda !== this.ronda || (pagina !== undefined && pagina !== this.pagina)) return;
     this.recordar(libros);
     this.masFila.update((m) => ({ ...m, [tipo]: hayMas }));
     this.datos.update((d) => ({
@@ -538,37 +561,15 @@ export class App implements OnDestroy {
     if (this.fila()?.icono === tipo)
       this.fila.set(this.filas().find((f) => f.icono === tipo) ?? null);
   }
-  async alternarPrestamos() {
-    if (this.cargandoFilas()) return;
-    const { visibles, hayMas } = this.filasPrestamo();
-    if (!hayMas) {
-      const dos = visibles.slice(0, this.pasoPrestamos);
-      this.cursor = dos.at(-1)?.prestamo ?? null;
-      this.datos.update((d) => ({
-        ...d!,
-        recomendaciones: { ...d!.recomendaciones, porPrestamo: dos },
-      }));
-      return;
-    }
-    const primeraNueva = this.filas().length;
+  async cargarMasPrestamos() {
+    if (!this.enInicio() || this.pendientes().length || this.cargandoFilas() || !this.filasPrestamo().hayMas) return;
     const ronda = this.ronda;
+    this.errorMasPrestamos.set(false);
     this.cargandoFilas.set(true);
     try {
       await this.pedirFila("vista", true);
-      if (ronda !== this.ronda) return;
-      afterNextRender(
-        () => {
-          const titulo = this.titulosFila()[primeraNueva]?.nativeElement;
-          titulo?.focus({ preventScroll: true });
-          titulo?.scrollIntoView({ block: "start" });
-        },
-        { injector: this.injector },
-      );
     } catch {
-      if (ronda === this.ronda)
-        this.notificar(
-          "No se pudieron cargar más recomendaciones. Vuelve a intentarlo.",
-        );
+      if (ronda === this.ronda) this.errorMasPrestamos.set(true);
     } finally {
       if (ronda === this.ronda) this.cargandoFilas.set(false);
     }
@@ -604,7 +605,8 @@ export class App implements OnDestroy {
     void this.cargarPagina(false);
   }
   async cargarPagina(mas = true) {
-    if (mas && this.cargandoPagina()) return;
+    if (mas && (this.cargandoPagina() || this.buscando() || !this.hayPagina() || this.enInicio())) return;
+    this.errorPagina.set(null);
     const version = ++this.pagina;
     this.cargandoPagina.set(true);
     const d = this.datos()!;
@@ -616,7 +618,7 @@ export class App implements OnDestroy {
     const genero = this.genero() === "Todos" ? undefined : this.genero();
     try {
       if (this.fila()) {
-        await this.pedirFila(this.fila()!.icono, true);
+        await this.pedirFila(this.fila()!.icono, true, version);
         return;
       }
       if (this.consulta().trim()) {
@@ -631,7 +633,8 @@ export class App implements OnDestroy {
         this.recordar(p.tarjetas);
         this.resultados.set({
           ...p,
-          idBusqueda: previo?.idBusqueda,
+          idBusqueda: this.resultados()?.idBusqueda ?? previo?.idBusqueda,
+          hayMas: p.hayMas && p.libros.length > 0,
           libros: mas ? [...(previo?.libros ?? []), ...p.libros] : p.libros,
         });
       } else if (this.seccion() === "Explorar") {
@@ -643,7 +646,7 @@ export class App implements OnDestroy {
         if (version !== this.pagina) return;
         this.recordar(p.items);
         this.rejilla.update((ids) => [...ids, ...p.items.map((l) => l.id)]);
-        this.masRejilla.set(p.hayMas);
+        this.masRejilla.set(p.hayMas && p.items.length > 0);
       } else if (this.seccion() === "Mi lista") {
         const ids = d.guardados.slice(inicio, inicio + 24);
         const libros = await this.obtenerTarjetas(ids);
@@ -667,11 +670,10 @@ export class App implements OnDestroy {
           ...actual!,
           prestamos: mas ? [...actual!.prestamos, ...p.items] : p.items,
         }));
-        this.masRejilla.set(p.hayMas);
+        this.masRejilla.set(p.hayMas && p.items.length > 0);
       }
     } catch {
-      if (version === this.pagina)
-        this.notificar("No se pudo cargar la página. Vuelve a intentarlo.");
+      if (version === this.pagina) this.errorPagina.set({ mas });
     } finally {
       if (version === this.pagina) this.cargandoPagina.set(false);
     }
@@ -683,6 +685,7 @@ export class App implements OnDestroy {
       : Promise.resolve([]);
   }
   mostrarFila(f: Fila) {
+    this.errorPagina.set(null);
     this.fila.set(f);
     window.scrollTo(0, 0);
   }
@@ -740,6 +743,7 @@ export class App implements OnDestroy {
   }
   limpiar() {
     ++this.pagina;
+    this.errorPagina.set(null);
     this.cargandoPagina.set(false);
     this.cerrarHistorial();
     this.resultadoElegido = false;
@@ -809,6 +813,8 @@ export class App implements OnDestroy {
     const lector = this.lector();
     if(!lector) return;
     const ruta = "/yo/busquedas";
+    const control = this.controlador;
+    const actual = () => control === this.controlador && !control?.signal.aborted;
     this.resultadoElegido = true;
     try {
       if (resultado.idBusqueda) {
@@ -819,15 +825,12 @@ export class App implements OnDestroy {
           semantica: false,
           libro: id,
         });
-        if (this.resultados() === resultado)
-          this.resultados.set({
-            ...resultado,
-            idBusqueda: guardado.idBusqueda,
-          });
+        if (actual())
+          this.resultados.update((r) => r ? { ...r, idBusqueda: guardado.idBusqueda } : r);
       }
       if (lector === this.lector()) this.actualizarBusquedas();
     } catch {
-      if (this.resultados() === resultado) {
+      if (actual()) {
         this.resultadoElegido = false;
         this.notificar("No pudimos guardar la búsqueda.");
       }

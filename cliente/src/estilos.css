@@ -1327,6 +1327,7 @@ meter::-webkit-meter-bar {
   justify-content: center;
   margin: 0 var(--margen) 32px;
   gap: var(--gap);
+  flex-wrap: wrap;
 }
 .mas-prestamos::before,
 .mas-prestamos::after {
@@ -1347,9 +1348,6 @@ meter::-webkit-meter-bar {
 .mas-prestamos .secundario {
   color: #d2c6ff;
   white-space: nowrap;
-}
-.mas-prestamos .reducir ico {
-  transform: rotate(180deg);
 }
 @media (max-width: 690px) {
   .por-prestamo .controles {

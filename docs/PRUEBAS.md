@@ -37,6 +37,16 @@ La prueba navega como visitante, lector y administrador. Verifica pantallas de 3
 
 La prueba de Consultas comprueba el nombre de la cuenta, el acceso a Administración según el rol, el cierre de sesión y los préstamos de Rodolfo. Simula una interrupción de la conexión en cuatro pantallas y comprueba que el aviso desaparezca al volver el servicio. En Consultas también verifica que pulsar Escape en el aviso conserve el texto de búsqueda.
 
+## Verificar el desplazamiento continuo de Consultas
+
+Con el cliente compilado (`cd cliente && npm ci && npm run build`) o servido por Lúmina, instala Playwright y Chromium como arriba. Ejecuta desde la raíz del proyecto:
+
+```bash
+LUMINA_SCROLL_URL=http://127.0.0.1:8091/consultas/ python pruebas/scroll_consultas.py
+```
+
+La prueba intercepta las peticiones de API con datos ficticios, sin modificar una base de datos. Comprueba la carga progresiva, fin de resultados, fallo y reintento sin bucle, cambio de filtro, búsqueda semántica, Mi lista, préstamos y recomendaciones en 1366×768 y 390×820. La prueba local del 30/12/2026 pasó en Chromium con el cliente recompilado; no equivale a una prueba del servidor o de Docker.
+
 ## Verificar el acceso de red
 
 Con Python 3 y Docker Compose v2 ejecuta `python3 pruebas/red.py`. Comprueba las asignaciones de puertos en los seis perfiles de Compose sin iniciar contenedores ni modificar el `.env` de la instalación. Verifica que solo se publique el servicio web en instalaciones nuevas y anteriores, con puerto personalizado, acceso local e interfaces específicas.
