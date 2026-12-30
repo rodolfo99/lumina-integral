@@ -43,9 +43,13 @@ Con Python 3 y Docker Compose v2 ejecuta `python3 pruebas/red.py`. Comprueba las
 
 Para probar una instalación en tu red, abre `http://IP_DEL_SERVIDOR:8091/actuator/health` desde un segundo dispositivo. Sustituye la IP y el puerto por los de tu instalación. Comprueba que se muestre `UP`, que puedas abrir el portal y que el usuario de demostración `rodolfo` llegue a **Consultas → Mis préstamos**. Para restringir el acceso al servidor, configura `IP_WEB=127.0.0.1` y ejecuta el iniciador de nuevo.
 
+## Migración a Java 25 LTS
+
+Los resultados históricos de arriba corresponden a Java 21. Se configura JDK 25 para nuevas compilaciones y Eclipse Temurin 25 para Docker, sin sustituir el JAR distribuido anteriormente. La compatibilidad de Spring Boot 3.5.16 con Java 25 está documentada por Spring; la compilación, pruebas y arranque con Java 25 deben comprobarse antes de dar la migración por validada.
+
 ## Repetir las pruebas de servidor
 
-Desde la raíz, con JDK 21 y Maven 3.9, ejecuta `mvn -f backend/pom.xml test`. La integración crea un PostgreSQL temporal mediante Testcontainers si Docker está disponible. Para usar una base externa vacía con pgvector instalado configura `BF_TEST_DB_URL` (JDBC), `BF_TEST_DB_USER` y `BF_TEST_DB_PASSWORD` con las credenciales de esa base temporal.
+Desde la raíz, con JDK 25 y Maven 3.9, ejecuta `mvn -f backend/pom.xml test`. La integración crea un PostgreSQL temporal mediante Testcontainers si Docker está disponible. Para usar una base externa vacía con pgvector instalado configura `BF_TEST_DB_URL` (JDBC), `BF_TEST_DB_USER` y `BF_TEST_DB_PASSWORD` con las credenciales de esa base temporal.
 
 ## Repetir la aceptación HTTP
 
@@ -77,6 +81,6 @@ Si pulsas **Limpiar** antes de importar, el catálogo no cambia. La vista previa
 
 ## Comprobar la selección del dispositivo
 
-Con el JAR incluido, Java 21 y Python 3 ejecuta `python3 pruebas/dispositivo.py` desde la raíz. La prueba inicia un servicio HTTP temporal sobre la interfaz local y comprueba el diagnóstico del JAR. El comando `bash pruebas/contadores.sh` prueba la suma de tiempos de gráficos y cómputo de AMD con una muestra sintética, incluidos descriptores duplicados.
+Con el JAR incluido, Java 25 y Python 3 ejecuta `python3 pruebas/dispositivo.py` desde la raíz. La prueba inicia un servicio HTTP temporal sobre la interfaz local y comprueba el diagnóstico del JAR. El comando `bash pruebas/contadores.sh` prueba la suma de tiempos de gráficos y cómputo de AMD con una muestra sintética, incluidos descriptores duplicados.
 
 Estas pruebas verifican la lógica con datos simulados. Para medir una Radeon física, sigue la [guía de procesamiento](PROCESAMIENTO.md). La validación de Compose y los ensayos de los iniciadores no demuestran que exista aceleración en el equipo de destino.
